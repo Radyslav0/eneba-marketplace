@@ -382,8 +382,8 @@ full conversation is exported in [`/ai-logs`](ai-logs).
 - Bugs I found while testing: opening another user's order showed a misleading "server waking up" message
   (now a proper 404 state), and browsers kept showing old covers after the photo update (now cache-busted URLs).
 - A friend peer-reviewed the live site and I passed his findings to Claude: password policy, email verification,
-  card expiry validation, a full security review (fixes listed under [Security](#security)) and the mobile menu
-  (still open).
+  card expiry validation, a full security review (fixes listed under [Security](#security)) and the mobile layout
+  (header, menu drawer, homepage).
 
 **What I verified myself:** the deployments (health check showing DB + `pg_trgm` on Neon) and the purchase
 checklist in the browser (typo search, filters, cart, sign-up, declined and successful payment, key reveal/copy,
