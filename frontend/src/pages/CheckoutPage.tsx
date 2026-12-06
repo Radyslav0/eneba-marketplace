@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import FormField from '../components/FormField'
 import PriceSummary from '../components/PriceSummary'
+import VerifyEmailNotice from '../components/VerifyEmailNotice'
 import { ErrorState, Loading } from '../components/Status'
 import { ApiError, api } from '../lib/api'
 import { formatPrice } from '../lib/format'
@@ -59,8 +60,9 @@ export default function CheckoutPage() {
           <>
             <p className="rounded-md bg-nav p-3 text-sm text-muted">
               <strong className="text-white">Demo payment: no real money.</strong> Use <code className="text-accent">4242 4242 4242 4242</code> (approved) or{' '}
-              <code className="text-accent">4000 0000 0000 0002</code> (declined), any future expiry, any 3-digit CVC. Card details are never stored.
+              <code className="text-accent">4000 0000 0000 0002</code> (declined), an expiry from this month up to 20 years ahead, any 3-digit CVC. Card details are never stored.
             </p>
+            {pay.error instanceof ApiError && pay.error.status === 403 && <VerifyEmailNotice />}
             <form onSubmit={onSubmit} className="space-y-4" noValidate>
               <FormField
                 label="Card number"

@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Security\RateLimit;
 use App\Entity\Order;
 use App\Entity\OrderItem;
 use App\Entity\User;
@@ -12,6 +13,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
@@ -20,6 +22,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class OrderController
 {
     public function __construct(
+        private readonly RateLimiterFactoryInterface $paymentLimiter,
         private readonly OrderService $orders,
         private readonly EntityManagerInterface $em,
     ) {
@@ -57,6 +60,9 @@ final class OrderController
     #[Route('/{id<\d+>}/pay', methods: ['POST'])]
     public function pay(#[CurrentUser] User $user, int $id, Request $request): JsonResponse
     {
+        if ($tooMany = RateLimit::exceeded($this->paymentLimiter->create('user-'.$user->getId()))) {
+            return $tooMany;
+        }
         $order = $this->findOwned($user, $id);
         $card = json_decode($request->getContent(), true) ?? [];
         try {

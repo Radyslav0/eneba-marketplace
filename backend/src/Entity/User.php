@@ -20,6 +20,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
+    /** Set once the user opens a valid verification link; checkout requires it */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $emailVerifiedAt = null;
+
     public function __construct(
         #[ORM\Column(length: 180, unique: true)] private string $email,
         /** When the user accepted the Terms (consent is required at sign-up) */
@@ -33,6 +37,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getCreatedAt(): \DateTimeImmutable { return $this->createdAt; }
     public function getPassword(): string { return $this->password; }
     public function setPassword(string $hash): void { $this->password = $hash; }
+    public function isEmailVerified(): bool { return null !== $this->emailVerifiedAt; }
 
     public function getUserIdentifier(): string
     {

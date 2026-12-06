@@ -17,7 +17,8 @@ export default function HomePage() {
   if (isPending) return <Loading label="Loading… (the free-tier backend can take up to a minute to wake up)" />
   if (error) return <ErrorState error={error} />
 
-  let carousels = 0
+  // Position among carousels, to alternate violet / darker bands
+  const carouselIndex = new Map(data.blocks.filter((b) => b.type === 'product_carousel').map((b, i) => [b.id, i]))
   return (
     <div className="-mb-8 space-y-8">
       <h1 className="sr-only">Eneba demo marketplace: games, gift cards and software keys</h1>
@@ -29,7 +30,7 @@ export default function HomePage() {
             return <CategoryNavBlock key={block.id} endpoint={block.endpoint} />
           case 'product_carousel':
             // Alternate violet / darker bands
-            return <ProductCarouselBlock key={block.id} title={block.title} endpoint={block.endpoint} band={carousels++ % 2 === 1} />
+            return <ProductCarouselBlock key={block.id} title={block.title} endpoint={block.endpoint} band={(carouselIndex.get(block.id) ?? 0) % 2 === 1} />
           default:
             return null // unknown block types are ignored, so the backend can add types safely
         }

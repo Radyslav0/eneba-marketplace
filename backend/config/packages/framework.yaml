@@ -2,6 +2,10 @@
 framework:
     secret: '%env(APP_SECRET)%'
 
+    # Behind Render's proxy: read the client IP / scheme from X-Forwarded-* (see .env.prod)
+    trusted_proxies: '%env(TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto']
+
     # Note that the session will be started ONLY if you read or write from it.
     session: true
 

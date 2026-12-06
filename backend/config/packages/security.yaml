@@ -21,6 +21,10 @@ security:
                 password_path: password
                 success_handler: lexik_jwt_authentication.handler.authentication_success
                 failure_handler: lexik_jwt_authentication.handler.authentication_failure
+            # Brute-force protection: 5 failed attempts per email+IP (and 25 per IP) per 15 minutes
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
         # Everything else: stateless, "Authorization: Bearer <jwt>" (no cookies, no session)
         api:
             pattern: ^/api

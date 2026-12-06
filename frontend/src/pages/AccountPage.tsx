@@ -6,7 +6,7 @@ import { ErrorState, Loading } from '../components/Status'
 import { ApiError, api } from '../lib/api'
 import { useAuth } from '../store/auth'
 
-type Me = { id: number; email: string; createdAt: string }
+type Me = { id: number; email: string; emailVerified: boolean; createdAt: string }
 
 export default function AccountPage() {
   const navigate = useNavigate()
@@ -39,9 +39,14 @@ export default function AccountPage() {
       <h1 className="text-2xl font-bold">My account</h1>
       <div className="card space-y-2 p-5">
         <p><span className="text-muted">Email:</span> {me.data.email}</p>
+        <p>
+          <span className="text-muted">Email status:</span>{' '}
+          {me.data.emailVerified ? <span className="text-green">Verified</span> : <span className="text-accent">Not verified</span>}
+        </p>
         <p><span className="text-muted">Member since:</span> {new Date(me.data.createdAt).toLocaleDateString('en-GB')}</p>
         <div className="flex gap-3 pt-2">
           <Link to="/orders" className="btn-secondary">My orders</Link>
+          <Link to="/inbox" className="btn-secondary">Demo inbox</Link>
           <button className="btn-secondary" onClick={() => (signOut(), queryClient.clear(), navigate('/'))}>Sign out</button>
         </div>
       </div>

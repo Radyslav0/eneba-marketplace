@@ -1,0 +1,24 @@
+# Abuse protection. Storage: the app cache (filesystem), which is fine for our single Render
+# instance; with several instances this would move to Redis/DB so the counters are shared.
+framework:
+    rate_limiter:
+        # Sign-ups per client IP
+        register:
+            policy: fixed_window
+            limit: 5
+            interval: '1 hour'
+        # Payment attempts per user (card testing protection)
+        payment:
+            policy: sliding_window
+            limit: 10
+            interval: '10 minutes'
+        # "Resend verification email" per user
+        verification_email:
+            policy: fixed_window
+            limit: 3
+            interval: '1 hour'
+        # Token submissions per IP (tokens are 256-bit, this is defense in depth)
+        verify_email:
+            policy: sliding_window
+            limit: 20
+            interval: '10 minutes'

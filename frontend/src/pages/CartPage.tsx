@@ -1,6 +1,8 @@
 import { useMutation } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router'
 import PriceSummary from '../components/PriceSummary'
+import VerifyEmailNotice from '../components/VerifyEmailNotice'
+import { useMe } from '../lib/useMe'
 import { ApiError, api, assetUrl } from '../lib/api'
 import { formatPrice } from '../lib/format'
 import { useAuth } from '../store/auth'
@@ -11,6 +13,7 @@ export default function CartPage() {
   const { items, setQuantity, remove } = useCart()
   const signedIn = useAuth((s) => !!s.token)
   const navigate = useNavigate()
+  const me = useMe()
 
   // Creates a pending order; the server re-prices everything from the DB
   const checkout = useMutation({
@@ -21,7 +24,9 @@ export default function CartPage() {
       }),
     onSuccess: (order) => navigate(`/checkout/${order.id}`),
   })
-  const itemProblems = (checkout.error instanceof ApiError ? checkout.error.details : undefined) as Record<string, string> | undefined
+  const unverified = me.data?.emailVerified === false ||
+    (checkout.error instanceof ApiError && checkout.error.status === 403)
+  const itemProblems = (checkout.error instanceof ApiError && checkout.error.status === 409 ? checkout.error.details : undefined) as Record<string, string> | undefined
 
   if (items.length === 0)
     return (
@@ -72,9 +77,11 @@ export default function CartPage() {
       <aside aria-label="Order summary" className="card h-fit space-y-4 p-5">
         <h2 className="text-lg font-bold">Summary</h2>
         <PriceSummary subtotalCents={total} feesCents={0} totalCents={total} note="Prices are confirmed on the next step before you pay." />
-        {checkout.error && !itemProblems && <p role="alert" className="text-sm text-danger">{checkout.error.message}</p>}
+        {checkout.error && !itemProblems && !unverified && <p role="alert" className="text-sm text-danger">{checkout.error.message}</p>}
         {checkout.error && itemProblems && <p role="alert" className="text-sm text-danger">{checkout.error.message} Adjust the items marked above.</p>}
-        {signedIn ? (
+        {signedIn && unverified ? (
+          <VerifyEmailNotice />
+        ) : signedIn ? (
           <button className="btn-primary w-full" onClick={() => checkout.mutate()} disabled={checkout.isPending}>
             {checkout.isPending ? 'Preparing checkout…' : 'Continue to checkout'}
           </button>

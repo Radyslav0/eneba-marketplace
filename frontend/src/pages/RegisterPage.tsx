@@ -1,7 +1,9 @@
 import { useMutation } from '@tanstack/react-query'
-import { type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import FormField from '../components/FormField'
+import PasswordStrengthMeter from '../components/PasswordStrengthMeter'
+import { MAX_PASSWORD, MIN_PASSWORD } from '../lib/passwordStrength'
 import { ApiError, api } from '../lib/api'
 import { safeNext } from '../lib/safeNext'
 import { useAuth } from '../store/auth'
@@ -13,6 +15,9 @@ export default function RegisterPage() {
   const next = safeNext(params.get('next'))
   const navigate = useNavigate()
   const signIn = useAuth((s) => s.signIn)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const meterId = useId()
 
   const register = useMutation({
     mutationFn: (body: RegisterBody) =>
@@ -38,17 +43,21 @@ export default function RegisterPage() {
     <div className="card mx-auto max-w-md space-y-5 p-6">
       <h1 className="text-2xl font-bold">Create account</h1>
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
-        <FormField label="Email" name="email" type="email" autoComplete="email" required error={fieldErrors?.email} />
+        <FormField label="Email" name="email" type="email" autoComplete="email" required error={fieldErrors?.email} value={email} onChange={(e) => setEmail(e.target.value)} />
         <FormField
           label="Password"
           name="password"
           type="password"
           autoComplete="new-password"
-          minLength={8}
+          minLength={MIN_PASSWORD}
+          maxLength={MAX_PASSWORD}
           required
-          hint="At least 8 characters."
+          hint={`${MIN_PASSWORD}–${MAX_PASSWORD} characters. Spaces are allowed: a few unrelated words make a strong, memorable password.`}
           error={fieldErrors?.password}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
         />
+        <PasswordStrengthMeter password={password} email={email} id={meterId} />
         <div>
           <label className="flex items-start gap-2 text-sm">
             <input

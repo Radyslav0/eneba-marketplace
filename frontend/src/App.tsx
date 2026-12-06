@@ -13,6 +13,8 @@ import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import ProductPage from './pages/ProductPage'
 import StorePage from './pages/StorePage'
+import DemoInboxPage from './pages/DemoInboxPage'
+import VerifyEmailPage from './pages/VerifyEmailPage'
 
 export default function App() {
   return (
@@ -30,7 +32,9 @@ export default function App() {
             <Route path="/orders" element={<OrdersPage />} />
             <Route path="/orders/:id" element={<OrderPage />} />
             <Route path="/account" element={<AccountPage />} />
+            <Route path="/inbox" element={<DemoInboxPage />} />
           </Route>
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/refunds" element={<RefundPage />} />

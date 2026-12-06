@@ -31,6 +31,7 @@ final class OrderService
     /** @param mixed $rawItems expected: list<array{offerId: int, quantity: int}> */
     public function create(User $user, mixed $rawItems): Order
     {
+        $this->assertVerified($user);
         if (!is_array($rawItems) || !$rawItems || count($rawItems) > self::MAX_LINES) {
             throw new OrderException('Your cart is empty or invalid.', 422);
         }
@@ -87,6 +88,7 @@ final class OrderService
             throw new OrderException('This order can no longer be paid. Please place a new order.', 409);
         }
 
+        $this->assertVerified($order->getUser());
         $cardNumber = $this->payments->validate($card);
 
         $conn = $this->em->getConnection();
@@ -129,6 +131,14 @@ final class OrderService
         }
 
         return $order;
+    }
+
+    /** Checkout requires a verified email (403 with code email_unverified, so the UI can point to the inbox) */
+    private function assertVerified(User $user): void
+    {
+        if (!$user->isEmailVerified()) {
+            throw new OrderException('Please verify your email address before checking out.', 403, ['code' => 'email_unverified']);
+        }
     }
 
     /** e.g. "K7XQP-M2RTA-9HWZE": 75 bits of CSPRNG randomness */
