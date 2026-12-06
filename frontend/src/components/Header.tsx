@@ -1,5 +1,6 @@
 import { Link, NavLink } from 'react-router'
 import { cartCount, useCart } from '../store/cart'
+import SearchBox from './SearchBox'
 
 export default function Header() {
   const count = useCart((s) => cartCount(s.items))
@@ -14,7 +15,9 @@ export default function Header() {
             Store
           </NavLink>
         </nav>
-        <div className="flex-1" />
+        <div className="flex flex-1 justify-center">
+          <SearchBox />
+        </div>
         <Link to="/cart" className="relative rounded-md px-2 py-1 hover:text-accent" aria-label={`Cart, ${count} items`}>
           🛒
           {count > 0 && (
