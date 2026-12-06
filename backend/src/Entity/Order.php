@@ -29,7 +29,6 @@ class Order
 
     /** @var Collection<int, OrderItem> */
     #[ORM\OneToMany(targetEntity: OrderItem::class, mappedBy: 'order', cascade: ['persist'])]
-    #[ORM\OrderBy(['id' => 'ASC'])]
     private Collection $items;
 
     public function __construct(
@@ -65,4 +64,13 @@ class Order
     public function getPaidAt(): ?\DateTimeImmutable { return $this->paidAt; }
     /** @return Collection<int, OrderItem> */
     public function getItems(): Collection { return $this->items; }
+
+    /** @return list<OrderItem> in insertion (id) order */
+    public function getSortedItems(): array
+    {
+        $items = $this->items->getValues();
+        usort($items, static fn (OrderItem $a, OrderItem $b) => $a->getId() <=> $b->getId());
+
+        return $items;
+    }
 }

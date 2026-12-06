@@ -11,7 +11,9 @@ use Doctrine\ORM\Mapping as ORM;
  * A sellable item (game / gift card / software) for one platform + region.
  * It has no price of its own: price comes from sellers' offers (lowest = "from €X").
  * listPriceCents is the publisher's RRP, used to compute the discount for "Deals".
- * A GIN trigram index on name is created in the migration (not expressible in attributes).
+ * A GIN trigram index on name (product_name_trgm_idx) is created in a migration: Doctrine
+ * attributes cannot express gin_trgm_ops, so `doctrine:migrations:diff` will propose
+ * "DROP INDEX product_name_trgm_idx": delete that line from any generated migration.
  */
 #[ORM\Entity]
 class Product

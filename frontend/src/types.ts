@@ -39,3 +39,28 @@ export type FilterOptions = {
 export type HomeBlock = { id: string; type: 'banner' | 'product_carousel' | string; title: string | null; endpoint: string }
 
 export type Banner = { id: number; title: string; subtitle: string; ctaLabel: string; link: string; imageUrl: string }
+
+export type OrderItem = {
+  id: number
+  productName: string
+  productSlug: string
+  sellerName: string
+  platformName: string
+  regionName: string
+  unitPriceCents: number
+  quantity: number
+  lineTotalCents: number
+  keys: string[]
+}
+
+export type Order = {
+  id: number
+  status: 'pending' | 'paid' | 'failed'
+  currency: 'EUR'
+  subtotalCents: number
+  feesCents: number
+  totalCents: number
+  createdAt: string
+  paidAt: string | null
+  items: OrderItem[]
+}
