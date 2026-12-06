@@ -14,6 +14,8 @@ export type ProductSummary = {
   minPriceCents: number | null
   offerCount: number
   discountPercent: number | null
+  /** Cheapest in-stock offer, so a card can add to cart directly */
+  bestOffer: { id: number; stock: number; sellerName: string } | null
 }
 
 export type Offer = {
@@ -24,9 +26,11 @@ export type Offer = {
   seller: { id: number; name: string; rating: number; salesCount: number }
 }
 
-export type ProductDetail = ProductSummary & { description: string; offers: Offer[] }
+export type ProductDetail = ProductSummary & { description: string; releasedAt: string; offers: Offer[] }
 
-export type ProductPage = { items: ProductSummary[]; total: number; page: number; perPage: number; pages: number }
+export type Facets = Record<'platform' | 'region' | 'type', Record<string, number>>
+
+export type ProductPage = { items: ProductSummary[]; total: number; page: number; perPage: number; pages: number; facets: Facets }
 
 export type FilterOptions = {
   platforms: Ref[]

@@ -6,3 +6,6 @@ node_modules/
 *.pem
 *.key
 .env.*.local
+
+# Real Eneba screenshots used as visual reference: copyrighted, never commit
+design-ref/

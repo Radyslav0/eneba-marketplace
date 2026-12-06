@@ -60,7 +60,7 @@ export default function AccountPage() {
             required
             error={del.error instanceof ApiError && del.error.status === 403 ? 'Incorrect password.' : undefined}
           />
-          <button className="rounded-md bg-danger px-4 py-2.5 font-semibold text-header hover:opacity-90" disabled={del.isPending}>
+          <button className="rounded-md bg-danger px-4 py-2.5 font-semibold text-card hover:opacity-90" disabled={del.isPending}>
             {del.isPending ? 'Deleting…' : 'Delete my account'}
           </button>
         </form>

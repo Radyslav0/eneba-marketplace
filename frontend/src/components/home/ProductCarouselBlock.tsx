@@ -28,7 +28,7 @@ export default function ProductCarouselBlock({ title, endpoint }: { title: strin
       {/* Native horizontal scroll with snap: works with touch, trackpad and Tab focus */}
       <div className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-3">
         {isPending
-          ? Array.from({ length: 5 }, (_, i) => <div key={i} className="h-80 w-44 shrink-0 animate-pulse rounded-lg bg-surface" aria-hidden />)
+          ? Array.from({ length: 5 }, (_, i) => <div key={i} className="h-80 w-44 shrink-0 animate-pulse rounded-lg bg-card" aria-hidden />)
           : data!.items.map((p) => (
               <div key={p.id} className="w-44 shrink-0 snap-start sm:w-52">
                 <ProductCard product={p} />

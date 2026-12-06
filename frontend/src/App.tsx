@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
 import Layout from './components/Layout'
 import HomePage from './pages/HomePage'
+import { AboutPage, PrivacyPage, RefundPage, TermsPage } from './pages/LegalPage'
 import NotFoundPage from './pages/NotFoundPage'
 import RequireAuth from './components/RequireAuth'
 import CartPage from './pages/CartPage'
@@ -30,6 +31,10 @@ export default function App() {
             <Route path="/orders/:id" element={<OrderPage />} />
             <Route path="/account" element={<AccountPage />} />
           </Route>
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/refunds" element={<RefundPage />} />
+          <Route path="/about" element={<AboutPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

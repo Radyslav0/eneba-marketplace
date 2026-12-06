@@ -57,7 +57,7 @@ export default function CheckoutPage() {
           </div>
         ) : (
           <>
-            <p className="rounded-md bg-header p-3 text-sm text-muted">
+            <p className="rounded-md bg-nav p-3 text-sm text-muted">
               <strong className="text-white">Demo payment: no real money.</strong> Use <code className="text-accent">4242 4242 4242 4242</code> (approved) or{' '}
               <code className="text-accent">4000 0000 0000 0002</code> (declined), any future expiry, any 3-digit CVC. Card details are never stored.
             </p>

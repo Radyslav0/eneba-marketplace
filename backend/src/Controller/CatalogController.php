@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Repository\CatalogRepository;
+use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -17,7 +18,10 @@ final class CatalogController
     {
     }
 
-    /** GET /api/products?q=&platform=&region=&type=&minPrice=&maxPrice=&sort=&page= (prices in cents) */
+    /**
+     * GET /api/products?q=&platform=steam,xbox&region=&type=&minPrice=&maxPrice=&sort=&page=&perPage=
+     * platform/region/type accept comma-separated lists (checkbox filters). Prices in cents.
+     */
     #[Route('/products', methods: ['GET'])]
     public function list(Request $request): JsonResponse
     {
@@ -27,27 +31,29 @@ final class CatalogController
             $sort = 'relevance';
         }
         $page = max(1, $query->getInt('page', 1));
+        $perPage = min(48, max(1, $query->getInt('perPage', self::PER_PAGE)));
 
-        $filters = array_filter([
-            'q' => mb_substr($query->getString('q'), 0, 100),
-            'platform' => $query->getString('platform'),
-            'region' => $query->getString('region'),
-            'type' => $query->getString('type'),
-        ]);
+        $filters = array_filter(['q' => mb_substr($query->getString('q'), 0, 100)]);
+        foreach (array_keys(CatalogRepository::FACETS) as $key) {
+            if ($values = $this->slugList($query, $key)) {
+                $filters[$key] = $values;
+            }
+        }
         foreach (['minPrice', 'maxPrice'] as $key) {
-            if ($query->has($key) && '' !== $query->getString($key)) {
+            if ('' !== $query->getString($key)) {
                 $filters[$key] = max(0, $query->getInt($key));
             }
         }
 
-        $result = $this->catalog->search($filters, $sort, $page, self::PER_PAGE);
+        $result = $this->catalog->search($filters, $sort, $page, $perPage);
 
         return new JsonResponse([
             'items' => $result['items'],
             'total' => $result['total'],
             'page' => $page,
-            'perPage' => self::PER_PAGE,
-            'pages' => (int) ceil($result['total'] / self::PER_PAGE),
+            'perPage' => $perPage,
+            'pages' => (int) ceil($result['total'] / $perPage),
+            'facets' => $this->catalog->facets($filters),
         ]);
     }
 
@@ -61,5 +67,13 @@ final class CatalogController
     public function filters(): JsonResponse
     {
         return new JsonResponse($this->catalog->filterOptions());
+    }
+
+    /** "steam,xbox" -> ['steam', 'xbox']; drops anything that isn't a slug, max 10 values */
+    private function slugList(InputBag $query, string $key): array
+    {
+        $values = array_filter(explode(',', $query->getString($key)), static fn (string $v) => 1 === preg_match('/^[a-z0-9_-]{1,50}$/', $v));
+
+        return array_slice(array_values(array_unique($values)), 0, 10);
     }
 }

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { api, assetUrl } from '../lib/api'
+import { CloseIcon, SearchIcon } from './Icons'
 import { formatPrice } from '../lib/format'
 import type { ProductSummary } from '../types'
 
@@ -32,9 +33,15 @@ export default function SearchBox() {
   const [active, setActive] = useState(-1)
   const listId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
 
-  // Keep the box in sync when the URL changes (e.g. back button on the results page)
-  useEffect(() => setText(urlQ), [urlQ])
+  // Keep the box in sync when the URL changes (e.g. back button on the results page).
+  // "Adjust state during render" pattern instead of an effect: no extra render pass.
+  const [syncedQ, setSyncedQ] = useState(urlQ)
+  if (syncedQ !== urlQ) {
+    setSyncedQ(urlQ)
+    setText(urlQ)
+  }
 
   const debounced = useDebounced(text.trim(), 200)
   const { data, isFetching } = useQuery({
@@ -77,10 +84,10 @@ export default function SearchBox() {
   return (
     <div
       ref={rootRef}
-      className="relative w-full max-w-xl"
+      className="relative w-full"
       onBlur={(e) => !rootRef.current?.contains(e.relatedTarget as Node) && setOpen(false)}
     >
-      <form role="search" onSubmit={(e) => (e.preventDefault(), submitSearch())}>
+      <form role="search" className="relative" onSubmit={(e) => (e.preventDefault(), submitSearch())}>
         <label htmlFor="site-search" className="sr-only">
           Search games, gift cards and software
         </label>
@@ -93,8 +100,9 @@ export default function SearchBox() {
           aria-autocomplete="list"
           aria-activedescendant={showList && active >= 0 ? `${listId}-${active}` : undefined}
           autoComplete="off"
-          placeholder="Search games, gift cards, software…"
-          className="input rounded-full pl-10"
+          placeholder="Search for games, gift cards and more"
+          ref={inputRef}
+          className="w-full rounded-sm border-2 border-white bg-transparent py-3 pl-12 pr-12 text-lg font-semibold text-white placeholder:font-medium placeholder:text-muted focus:border-accent focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           value={text}
           onChange={(e) => {
             setText(e.target.value)
@@ -104,18 +112,32 @@ export default function SearchBox() {
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
         />
-        <span aria-hidden className="pointer-events-none absolute left-3.5 top-2 text-muted">⌕</span>
+        <SearchIcon className="pointer-events-none absolute left-4 top-1/2 h-6 w-6 -translate-y-1/2" />
+        {text && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-muted hover:text-white"
+            onClick={() => {
+              setText('')
+              setActive(-1)
+              inputRef.current?.focus()
+            }}
+          >
+            <CloseIcon className="h-6 w-6" />
+          </button>
+        )}
       </form>
 
       {showList && (
-        <ul id={listId} role="listbox" aria-label="Search suggestions" className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-lg border border-line bg-surface shadow-2xl">
+        <ul id={listId} role="listbox" aria-label="Search suggestions" className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-sm bg-card shadow-2xl ring-1 ring-line">
           {items.map((p, i) => (
             <li
               key={p.id}
               id={`${listId}-${i}`}
               role="option"
               aria-selected={active === i}
-              className={`flex cursor-pointer items-center gap-3 px-3 py-2 ${active === i ? 'bg-surface-2' : 'hover:bg-surface-2'}`}
+              className={`flex cursor-pointer items-center gap-3 px-3 py-2 ${active === i ? 'bg-row' : 'hover:bg-row'}`}
               onMouseDown={(e) => e.preventDefault()} // keep focus in the input
               onClick={() => choose(i)}
               onMouseEnter={() => setActive(i)}
@@ -123,7 +145,7 @@ export default function SearchBox() {
               <img src={assetUrl(p.imageUrl)} alt="" className="h-12 w-9 rounded object-cover" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{p.name}</p>
-                <p className="text-xs text-muted">
+                <p className="text-xs text-dim">
                   {p.platform.name} · {p.region.name}
                 </p>
               </div>
@@ -137,7 +159,7 @@ export default function SearchBox() {
             id={`${listId}-${items.length}`}
             role="option"
             aria-selected={active === items.length}
-            className={`cursor-pointer border-t border-line px-3 py-2 text-sm font-semibold text-accent ${active === items.length ? 'bg-surface-2' : 'hover:bg-surface-2'}`}
+            className={`cursor-pointer border-t border-line px-3 py-2 text-sm font-bold text-accent ${active === items.length ? 'bg-row' : 'hover:bg-row'}`}
             onMouseDown={(e) => e.preventDefault()}
             onClick={submitSearch}
             onMouseEnter={() => setActive(items.length)}

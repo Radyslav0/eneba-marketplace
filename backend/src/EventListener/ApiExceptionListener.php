@@ -28,7 +28,9 @@ final class ApiExceptionListener
         $e = $event->getThrowable();
 
         if ($e instanceof HttpExceptionInterface) {
-            $response = new JsonResponse(['error' => $e->getMessage() ?: 'Request failed'], $e->getStatusCode(), $e->getHeaders());
+            // Router messages contain the full URL/host: replace them with a generic one
+            $message = str_starts_with($e->getMessage(), 'No route found') ? 'Not found' : ($e->getMessage() ?: 'Request failed');
+            $response = new JsonResponse(['error' => $message], $e->getStatusCode(), $e->getHeaders());
         } else {
             $this->logger->error($e->getMessage(), ['exception' => $e]);
             $response = new JsonResponse(['error' => 'Internal server error'], 500);

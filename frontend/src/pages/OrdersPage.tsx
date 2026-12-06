@@ -23,7 +23,7 @@ export default function OrdersPage() {
         <ul className="space-y-3">
           {data.items.map((o) => (
             <li key={o.id}>
-              <Link to={o.status === 'pending' ? `/checkout/${o.id}` : `/orders/${o.id}`} className="card flex flex-wrap items-center gap-4 p-4 hover:bg-surface-2">
+              <Link to={o.status === 'pending' ? `/checkout/${o.id}` : `/orders/${o.id}`} className="card flex flex-wrap items-center gap-4 p-4 hover:bg-row">
                 <div className="min-w-48 flex-1">
                   <p className="font-semibold">
                     Order #{o.id} <span className="ml-2"><OrderStatusBadge status={o.status} /></span>

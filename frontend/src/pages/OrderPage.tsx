@@ -18,7 +18,7 @@ function KeyRow({ code, label }: { code: string; label: string }) {
     setTimeout(() => setCopied(false), 2000)
   }
   return (
-    <li className="flex flex-wrap items-center gap-2 rounded-md bg-header px-3 py-2">
+    <li className="flex flex-wrap items-center gap-2 rounded-md bg-nav px-3 py-2">
       <code className="flex-1 font-mono text-base tracking-wider" aria-label={revealed ? `${label}: ${code}` : `${label}, hidden`}>
         {revealed ? code : code.replace(/[A-Z0-9]/g, '•')}
       </code>
@@ -44,8 +44,8 @@ export default function OrderPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       {params.get('new') && order.status === 'paid' && (
-        <div role="status" className="rounded-lg border border-success/50 bg-success/10 p-4">
-          <p className="font-bold text-success">Payment successful! Your keys are ready below.</p>
+        <div role="status" className="rounded-lg border border-green/50 bg-green/10 p-4">
+          <p className="font-bold text-green">Payment successful! Your keys are ready below.</p>
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">

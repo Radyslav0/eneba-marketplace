@@ -5,7 +5,7 @@ import type { Banner } from '../../types'
 
 export default function BannerBlock({ endpoint }: { endpoint: string }) {
   const { data } = useQuery({ queryKey: ['home', endpoint], queryFn: () => api<{ items: Banner[] }>(endpoint) })
-  if (!data?.items.length) return <div className="h-64 animate-pulse rounded-xl bg-surface" aria-hidden />
+  if (!data?.items.length) return <div className="h-64 animate-pulse rounded-sm bg-card" aria-hidden />
 
   const [hero, ...rest] = data.items
   return (
@@ -20,10 +20,10 @@ export default function BannerBlock({ endpoint }: { endpoint: string }) {
 
 function BannerCard({ banner, large = false }: { banner: Banner; large?: boolean }) {
   return (
-    <div className={`relative overflow-hidden rounded-xl ${large ? 'min-h-64' : 'min-h-48'}`}>
+    <div className={`relative overflow-hidden rounded-sm ${large ? 'min-h-64' : 'min-h-48'}`}>
       {/* Decorative background; the text carries the meaning, so alt is empty */}
       <img src={assetUrl(banner.imageUrl)} alt="" className="absolute inset-0 h-full w-full object-cover" />
-      <div className="absolute inset-0 bg-gradient-to-r from-header/90 via-header/60 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-r from-card/90 via-card/60 to-transparent" />
       <div className="relative flex h-full max-w-lg flex-col justify-center gap-3 p-6 md:p-10">
         <h2 className={`font-black leading-tight ${large ? 'text-3xl md:text-4xl' : 'text-2xl'}`}>{banner.title}</h2>
         <p className="text-white/90">{banner.subtitle}</p>
