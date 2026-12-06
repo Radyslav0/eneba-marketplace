@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Repository\CatalogRepository;
+use App\Service\CoverVersion;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
@@ -21,7 +22,7 @@ final class ImageController
     /** Curated hues (purples, pinks, oranges, blues, teal) so covers sit well on the violet UI */
     private const HUES = [262, 285, 312, 335, 350, 12, 28, 205, 222, 190, 245, 170];
 
-    public function __construct(private readonly CatalogRepository $catalog)
+    public function __construct(private readonly CatalogRepository $catalog, private readonly CoverVersion $covers)
     {
     }
 
@@ -68,8 +69,8 @@ SVG);
      */
     private function photoGame(string $slug, string $name, int $hash): ?string
     {
-        $file = dirname(__DIR__, 2).'/assets/covers/'.$slug.'.jpg';
-        if (!preg_match('/^[a-z0-9-]+$/', $slug) || !is_file($file)) {
+        $file = $this->covers->photoPath($slug);
+        if (null === $file) {
             return null;
         }
         $hue = self::HUES[$hash % 12];

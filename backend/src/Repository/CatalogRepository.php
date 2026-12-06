@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use Doctrine\DBAL\ArrayParameterType;
+use App\Service\CoverVersion;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -28,7 +29,7 @@ final class CatalogRepository
              LEFT JOIN offer o ON o.product_id = p.id
              LEFT JOIN seller s ON s.id = o.seller_id';
 
-    public function __construct(private readonly Connection $conn)
+    public function __construct(private readonly Connection $conn, private readonly CoverVersion $covers)
     {
     }
 
@@ -226,13 +227,13 @@ final class CatalogRepository
     /** @return list<array<string, mixed>> */
     public function banners(): array
     {
-        return array_map(static fn (array $b) => [
+        return array_map(fn (array $b) => [
             'id' => (int) $b['id'],
             'title' => $b['title'],
             'subtitle' => $b['subtitle'],
             'ctaLabel' => $b['cta_label'],
             'link' => $b['link'],
-            'imageUrl' => $b['image_url'],
+            'imageUrl' => $this->covers->url($b['image_url']),
         ], $this->conn->fetchAllAssociative('SELECT * FROM banner ORDER BY position'));
     }
 
@@ -261,7 +262,7 @@ final class CatalogRepository
             'slug' => $r['slug'],
             'name' => $r['name'],
             'type' => $r['type'],
-            'imageUrl' => $r['image_url'],
+            'imageUrl' => $this->covers->url($r['image_url'], $r['slug']),
             'platform' => ['slug' => $r['platform_slug'], 'name' => $r['platform_name']],
             'region' => ['slug' => $r['region_slug'], 'name' => $r['region_name']],
             'currency' => 'EUR',

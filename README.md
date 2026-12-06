@@ -212,6 +212,10 @@ photo from Wikimedia Commons when `backend/assets/covers/{slug}.jpg` exists (emb
 SVG shown via `<img>` may not load external files); see [Credits](#credits). The Eneba screenshots used as a visual reference are kept out
 of git (`design-ref/` is ignored).
 
+**Cache-busted cover URLs.** Covers are served with `Cache-Control: max-age=86400`, so the API returns them as
+`…/{slug}.svg?v=<hash>`, where the hash covers the renderer version (`CoverVersion::RENDERER`) and the photo's bytes:
+a changed cover gets a new URL and is fetched fresh, while unchanged covers stay cached.
+
 **Seed on boot, idempotent.** The container entrypoint runs migrations and `app:seed`, which does nothing if the
 catalog exists. A fresh Neon database becomes a working shop on first deploy without manual steps.
 
