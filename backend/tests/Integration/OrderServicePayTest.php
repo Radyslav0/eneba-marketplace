@@ -131,6 +131,37 @@ final class OrderServicePayTest extends KernelTestCase
         self::assertSame(3 * 1999, $order->getTotalCents()); // client sends only offer id + quantity
     }
 
+    public function testOrderOlderThan30MinutesExpiresAndCannotBePaid(): void
+    {
+        [$order, $offer] = $this->pendingOrder(stock: 5, quantity: 1, verified: true);
+        $this->em->getConnection()->executeStatement("UPDATE orders SET created_at = NOW() - INTERVAL '31 minutes'");
+
+        $this->expectPayFailure($order, self::GOOD_CARD, 409);
+
+        self::assertSame('expired', $this->statusOf($order));
+        self::assertSame(5, $this->stockOf($offer));
+    }
+
+    public function testAtMostFivePendingOrdersPerUser(): void
+    {
+        [$order, $offer] = $this->pendingOrder(stock: 50, quantity: 1, verified: true);
+        $items = [['offerId' => $offer->getId(), 'quantity' => 1]];
+        for ($i = 0; $i < 4; ++$i) {
+            $this->orders->create($order->getUser(), $items); // 2nd..5th pending order
+        }
+
+        try {
+            $this->orders->create($order->getUser(), $items);
+            self::fail('Expected the 6th pending order to be refused');
+        } catch (OrderException $e) {
+            self::assertSame(429, $e->status);
+        }
+
+        // Once older orders expire, the user can order again
+        $this->em->getConnection()->executeStatement("UPDATE orders SET created_at = NOW() - INTERVAL '31 minutes'");
+        self::assertSame(OrderStatus::Pending, $this->orders->create($order->getUser(), $items)->getStatus());
+    }
+
     /** @return array{Order, Offer} */
     private function pendingOrder(int $stock, int $quantity, bool $verified): array
     {

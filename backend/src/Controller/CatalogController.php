@@ -12,6 +12,7 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/api')]
 final class CatalogController
 {
+    private const MAX_PAGE = 500;
     private const PER_PAGE = 24;
 
     public function __construct(private readonly CatalogRepository $catalog)
@@ -30,7 +31,7 @@ final class CatalogController
         if (!in_array($sort, CatalogRepository::SORTS, true)) {
             $sort = 'relevance';
         }
-        $page = max(1, $query->getInt('page', 1));
+        $page = min(self::MAX_PAGE, max(1, $query->getInt('page', 1))); // bounded OFFSET
         $perPage = min(48, max(1, $query->getInt('perPage', self::PER_PAGE)));
 
         $filters = array_filter(['q' => mb_substr($query->getString('q'), 0, 100)]);

@@ -6,7 +6,6 @@ import PasswordStrengthMeter from '../components/PasswordStrengthMeter'
 import { MAX_PASSWORD, MIN_PASSWORD } from '../lib/passwordStrength'
 import { ApiError, api } from '../lib/api'
 import { safeNext } from '../lib/safeNext'
-import { useAuth } from '../store/auth'
 
 type RegisterBody = { email: string; password: string; acceptTerms: boolean }
 
@@ -14,17 +13,16 @@ export default function RegisterPage() {
   const [params] = useSearchParams()
   const next = safeNext(params.get('next'))
   const navigate = useNavigate()
-  const signIn = useAuth((s) => s.signIn)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const meterId = useId()
 
   const register = useMutation({
     mutationFn: (body: RegisterBody) =>
-      api<{ token: string; user: { email: string } }>('/api/auth/register', { method: 'POST', body: JSON.stringify(body) }),
-    onSuccess: ({ token, user }) => {
-      signIn(token, user.email)
-      navigate(next, { replace: true })
+      api<{ status: string; message: string }>('/api/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+    // Neutral response (same for new and existing emails): continue at sign-in, then the Demo inbox
+    onSuccess: ({ message }, { email }) => {
+      navigate('/login?next=/inbox', { replace: true, state: { notice: message, email } })
     },
   })
   const fieldErrors = (register.error instanceof ApiError ? register.error.details : undefined) as Record<string, string> | undefined

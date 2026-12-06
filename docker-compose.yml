@@ -23,7 +23,7 @@ services:
     environment:
       APP_SECRET: local-prod-test-secret
       DATABASE_URL: postgresql://app:app@db:5432/app?charset=utf8
-      CORS_ALLOW_ORIGIN: '^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$'
+      CORS_ORIGIN_PATTERN: '^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$'
       JWT_SECRET_KEY: /var/www/app/config/jwt/private.pem
       JWT_PUBLIC_KEY: /var/www/app/config/jwt/public.pem
       JWT_PASSPHRASE: dev-only-passphrase

@@ -11,6 +11,8 @@ RUN apt-get update \
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY docker/php.ini /usr/local/etc/php/conf.d/app.ini
 COPY docker/vhost.conf /etc/apache2/sites-available/000-default.conf
+# Loaded after Debian's security.conf (alphabetical), so these values win
+COPY docker/apache-hardening.conf /etc/apache2/conf-enabled/zz-hardening.conf
 
 WORKDIR /var/www/app
 ENV APP_ENV=prod APP_DEBUG=0 COMPOSER_ALLOW_SUPERUSER=1

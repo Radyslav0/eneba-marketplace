@@ -4,11 +4,11 @@ namespace App\Controller;
 
 use App\Entity\DemoEmail;
 use App\Entity\User;
+use App\Mail\Mailer;
 use App\Security\PasswordPolicy;
 use App\Security\RateLimit;
 use App\Service\EmailVerification;
 use Doctrine\ORM\EntityManagerInterface;
-use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -22,16 +22,24 @@ final class AuthController
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly UserPasswordHasherInterface $hasher,
-        private readonly JWTTokenManagerInterface $jwt,
         private readonly PasswordPolicy $passwords,
         private readonly EmailVerification $verification,
+        private readonly Mailer $mailer,
         private readonly RateLimiterFactoryInterface $registerLimiter,
         private readonly RateLimiterFactoryInterface $verificationEmailLimiter,
         private readonly RateLimiterFactoryInterface $verifyEmailLimiter,
     ) {
     }
 
-    /** POST /api/auth/register {email, password, acceptTerms} -> 201 {token, user}; a verification email goes to the demo inbox */
+    /**
+     * POST /api/auth/register {email, password, acceptTerms} -> 202 {status, message}
+     *
+     * Neutral response (no account enumeration): new and already-registered emails get the same
+     * answer and the same work (the password is hashed either way, so timing matches too).
+     * A new user gets a verification email; an existing user gets an "you already have an account"
+     * email. Input errors (format, password policy, terms) are still reported: they don't depend on
+     * whether the account exists. The user then signs in and opens the Demo inbox.
+     */
     #[Route('/api/auth/register', methods: ['POST'])]
     public function register(Request $request): JsonResponse
     {
@@ -52,20 +60,36 @@ final class AuthController
         if (true !== ($data['acceptTerms'] ?? false)) {
             $errors['acceptTerms'] = 'You must accept the Terms and Privacy Policy.';
         }
-        if (!$errors && $this->em->getRepository(User::class)->findOneBy(['email' => $email])) {
-            $errors['email'] = 'An account with this email already exists.';
-        }
         if ($errors) {
             return new JsonResponse(['error' => 'Please fix the highlighted fields.', 'details' => $errors], 422);
         }
 
         $user = new User($email, new \DateTimeImmutable());
         $user->setPassword($this->hasher->hashPassword($user, $password)); // only the hash is stored
-        $this->em->persist($user);
-        $this->em->flush();
-        $this->verification->send($user);
+        $existing = $this->em->getRepository(User::class)->findOneBy(['email' => $email]);
+        if ($existing) {
+            $this->mailer->send(
+                $existing,
+                'You already have an account',
+                "Someone, possibly you, tried to create a new account with {$email}.
 
-        return new JsonResponse(['token' => $this->jwt->create($user), 'user' => $this->serialize($user)], 201);
+".
+                "You already have an account with this address, so nothing was changed. Sign in instead.
+".
+                "If this wasn't you, you can ignore this email.",
+                '/login',
+                'Sign in',
+            );
+        } else {
+            $this->em->persist($user);
+            $this->em->flush();
+            $this->verification->send($user);
+        }
+
+        return new JsonResponse([
+            'status' => 'check_email',
+            'message' => 'Thanks! If this email is new, your account is ready. Either way we sent you an email: sign in and open your Demo inbox.',
+        ], 202);
     }
 
     /** POST /api/auth/verify-email {token} -> 200 {verified: true} | 400 (invalid, expired or already used) */

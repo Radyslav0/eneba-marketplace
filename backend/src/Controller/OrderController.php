@@ -31,6 +31,7 @@ final class OrderController
     #[Route('', methods: ['GET'])]
     public function list(#[CurrentUser] User $user): JsonResponse
     {
+        $this->orders->expireStale();
         $orders = $this->em->getRepository(Order::class)->findBy(['user' => $user], ['createdAt' => 'DESC', 'id' => 'DESC']);
 
         return new JsonResponse(['items' => array_map(fn (Order $o) => $this->serialize($o, withKeys: false), $orders)]);
@@ -53,6 +54,8 @@ final class OrderController
     #[Route('/{id<\d+>}', methods: ['GET'])]
     public function show(#[CurrentUser] User $user, int $id): JsonResponse
     {
+        $this->orders->expireStale();
+
         return new JsonResponse($this->serialize($this->findOwned($user, $id)));
     }
 
@@ -104,6 +107,9 @@ final class OrderController
             'totalCents' => $order->getTotalCents(),
             'createdAt' => $order->getCreatedAt()->format(DATE_ATOM),
             'paidAt' => $order->getPaidAt()?->format(DATE_ATOM),
+            // Unpaid orders expire; the checkout page shows the deadline
+            'expiresAt' => OrderStatus::Pending === $order->getStatus()
+                ? $order->getCreatedAt()->modify(sprintf('+%d minutes', OrderService::PENDING_TTL_MINUTES))->format(DATE_ATOM) : null,
             'items' => array_map(static fn (OrderItem $i) => [
                 'id' => $i->getId(),
                 'productName' => $i->getProductName(),

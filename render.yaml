@@ -15,9 +15,8 @@ services:
         value: prod
       - key: APP_SECRET
         generateValue: true
+      # CORS: the allowed frontend origin is committed in backend/.env.prod (CORS_ORIGIN_PATTERN)
       - key: DATABASE_URL        # Neon connection string (direct, sslmode=require)
-        sync: false
-      - key: CORS_ALLOW_ORIGIN   # regex of the Vercel origin(s)
         sync: false
       - key: JWT_SECRET_KEY      # PEM contents of private key
         sync: false

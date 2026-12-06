@@ -8,6 +8,7 @@ use App\Entity\OrderItem;
 use App\Entity\User;
 use App\Enum\OrderStatus;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Clock\ClockInterface;
 
 /**
  * Checkout in two steps:
@@ -20,11 +21,16 @@ final class OrderService
 {
     public const MAX_QTY_PER_LINE = 10;
     public const MAX_LINES = 20;
+    /** Unpaid orders expire after this long (prices shown at checkout are only promised this long) */
+    public const PENDING_TTL_MINUTES = 30;
+    /** Cap on open unpaid orders per user, so nobody can pile up orders */
+    public const MAX_PENDING_PER_USER = 5;
     private const KEY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I to avoid misreading
 
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly PaymentSimulator $payments,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -32,6 +38,11 @@ final class OrderService
     public function create(User $user, mixed $rawItems): Order
     {
         $this->assertVerified($user);
+        $this->expireStale();
+        $open = (int) $this->em->getConnection()->fetchOne("SELECT COUNT(*) FROM orders WHERE user_id = ? AND status = 'pending'", [$user->getId()]);
+        if ($open >= self::MAX_PENDING_PER_USER) {
+            throw new OrderException(sprintf('You have %d unpaid orders. Pay one of them or wait until they expire (%d minutes after creation).', $open, self::PENDING_TTL_MINUTES), 429);
+        }
         if (!is_array($rawItems) || !$rawItems || count($rawItems) > self::MAX_LINES) {
             throw new OrderException('Your cart is empty or invalid.', 422);
         }
@@ -84,6 +95,12 @@ final class OrderService
         if (OrderStatus::Paid === $order->getStatus()) {
             return $order; // idempotent: a double-click or retry doesn't charge or issue keys twice
         }
+        if (OrderStatus::Pending === $order->getStatus() && $this->expireStale() > 0) {
+            $this->em->refresh($order);
+        }
+        if (OrderStatus::Expired === $order->getStatus()) {
+            throw new OrderException(sprintf('This order expired after %d minutes without payment. Please check out again from your cart.', self::PENDING_TTL_MINUTES), 409);
+        }
         if (OrderStatus::Pending !== $order->getStatus()) {
             throw new OrderException('This order can no longer be paid. Please place a new order.', 409);
         }
@@ -131,6 +148,22 @@ final class OrderService
         }
 
         return $order;
+    }
+
+    /**
+     * Marks pending orders older than PENDING_TTL_MINUTES as expired (one UPDATE, done lazily on
+     * order reads/writes instead of a cron job, since the free tier has no scheduler).
+     *
+     * @return int number of orders expired
+     */
+    public function expireStale(): int
+    {
+        $cutoff = $this->clock->now()->modify(sprintf('-%d minutes', self::PENDING_TTL_MINUTES));
+
+        return $this->em->getConnection()->executeStatement(
+            "UPDATE orders SET status = 'expired' WHERE status = 'pending' AND created_at < ?",
+            [$cutoff->format('Y-m-d H:i:s')],
+        );
     }
 
     /** Checkout requires a verified email (403 with code email_unverified, so the UI can point to the inbox) */

@@ -59,7 +59,9 @@ export type OrderItem = {
 
 export type Order = {
   id: number
-  status: 'pending' | 'paid' | 'failed'
+  status: 'pending' | 'paid' | 'failed' | 'expired'
+  /** Pending orders only: payment deadline (30 minutes after creation) */
+  expiresAt: string | null
   currency: 'EUR'
   subtotalCents: number
   feesCents: number

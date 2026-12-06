@@ -51,9 +51,14 @@ export default function CheckoutPage() {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       <section aria-labelledby="pay-heading" className="card space-y-5 p-6">
         <h1 id="pay-heading" className="text-2xl font-bold">Payment</h1>
-        {o.status === 'failed' ? (
+        {o.status === 'failed' || o.status === 'expired' ? (
           <div role="alert" className="space-y-3">
-            <p className="text-danger">{pay.error?.message ?? 'This order could not be completed because an item sold out. You were not charged.'}</p>
+            <p className="text-danger">
+              {pay.error?.message ??
+                (o.status === 'expired'
+                  ? 'This order expired after 30 minutes without payment. Please check out again from your cart.'
+                  : 'This order could not be completed because an item sold out. You were not charged.')}
+            </p>
             <Link to="/cart" className="btn-secondary">Back to cart</Link>
           </div>
         ) : (
@@ -63,6 +68,11 @@ export default function CheckoutPage() {
               <code className="text-accent">4000 0000 0000 0002</code> (declined), an expiry from this month up to 20 years ahead, any 3-digit CVC. Card details are never stored.
             </p>
             {pay.error instanceof ApiError && pay.error.status === 403 && <VerifyEmailNotice />}
+            {o.expiresAt && (
+              <p className="text-sm text-muted">
+                Please pay by <strong className="text-white">{new Date(o.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</strong>; unpaid orders expire after 30 minutes.
+              </p>
+            )}
             <form onSubmit={onSubmit} className="space-y-4" noValidate>
               <FormField
                 label="Card number"
