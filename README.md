@@ -11,7 +11,7 @@ cart → simulated payment → instant digital keys, and order history.
 `4242 4242 4242 4242` (any future expiry, any CVC). `4000 0000 0000 0002` demonstrates a declined card.
 
 > Demo project for an Eneba internship assignment, **not affiliated with Eneba**. All game titles, sellers and
-> covers are fictional and generated; no real money is charged.
+> covers are fictional (game covers use public-domain/CC0 photos, see [Credits](#credits)); no real money is charged.
 
 ---
 
@@ -27,6 +27,7 @@ cart → simulated payment → instant digital keys, and order history.
 - [Known limitations](#known-limitations)
 - [Compliance checklist](#compliance-checklist)
 - [How I used AI](#how-i-used-ai)
+- [Credits](#credits)
 
 ## Tech stack
 
@@ -206,7 +207,9 @@ but not its own, so you see what ticking another box would add (similar to the c
 
 **Generated placeholder images.** `/api/images/products/{slug}.svg` draws "box art" (gradient, scene, big
 title; gift cards show the face value) from a hash of the slug. This uses no copyrighted art and no image host,
-and every product gets a stable, distinct cover. The Eneba screenshots used as a visual reference are kept out
+and every product gets a stable, distinct cover. Game covers additionally use a public-domain/CC0 background
+photo from Wikimedia Commons when `backend/assets/covers/{slug}.jpg` exists (embedded as a data URI, because an
+SVG shown via `<img>` may not load external files); see [Credits](#credits). The Eneba screenshots used as a visual reference are kept out
 of git (`design-ref/` is ignored).
 
 **Seed on boot, idempotent.** The container entrypoint runs migrations and `app:seed`, which does nothing if the
@@ -314,3 +317,35 @@ successful payment, key reveal/copy, order history, access to another user's ord
 every design comparison against the reference screenshots. I read through each commit so I can explain the
 code: the parts I'd point to first are `CatalogRepository::search()`/`conditions()` (search and facets) and
 `OrderService::pay()` (the checkout transaction).
+
+## Credits
+
+**Font:** Montserrat, SIL Open Font License 1.1.
+
+**Cover photos.** The 18 game covers use background photos from Wikimedia Commons. Each one is public domain or CC0;
+I checked the license in the file's own Commons metadata (`extmetadata.License`), not just the search result.
+Every photo was reviewed by eye before use: no logos, readable text, recognizable people or game/film art.
+The files are cropped to 600x800 and stored in `backend/assets/covers/` (not hotlinked). The title and the
+platform strip are drawn on top by our code. Gift cards, software, and any product without a photo keep the
+generated SVG art as a fallback. Neither license requires attribution; it is listed here anyway.
+
+| Product | Commons file | Author | License |
+|---|---|---|---|
+| Abyssal Depths | [Kelp forest, Channel Islands NMS.jpg](https://commons.wikimedia.org/wiki/File:Kelp_forest,_Channel_Islands_NMS.jpg) | NOAA Photo Library | Public domain |
+| Cyber Ronin 2088 | [Night skyline of Toronto, Canada 374759.jpg](https://commons.wikimedia.org/wiki/File:Night_skyline_of_Toronto,_Canada_374759.jpg) | Andrew Gosine | CC0 |
+| Dragonspire Legends | [View east from the summit of Cloud Peak, Big Horn Mountains, Wyoming, USA.jpg](https://commons.wikimedia.org/wiki/File:View_east_from_the_summit_of_Cloud_Peak,_Big_Horn_Mountains,_Wyoming,_USA.jpg) | PJsg1011 | CC0 |
+| Galactic Frontier Tactics | [Hubble2005-01-barred-spiral-galaxy-NGC1300.jpg](https://commons.wikimedia.org/wiki/File:Hubble2005-01-barred-spiral-galaxy-NGC1300.jpg) | NASA, ESA, and The Hubble Heritage Team STScI/AURA) | Public domain |
+| Hollow Lantern | [Light rays in a foggy forest (55092954957).jpg](https://commons.wikimedia.org/wiki/File:Light_rays_in_a_foggy_forest_(55092954957).jpg) | Ted Moravec | CC0 |
+| Ironclad Siege | [Walls of Naganeupseong.jpg](https://commons.wikimedia.org/wiki/File:Walls_of_Naganeupseong.jpg) | Bernard Gagnon | CC0 |
+| Kingdoms of Ashvale | [Foggy Forest (256920249).jpeg](https://commons.wikimedia.org/wiki/File:Foggy_Forest_(256920249).jpeg) | Phos4 | CC0 |
+| Mech Arena Uprising | [Basketball Robot.JPG](https://commons.wikimedia.org/wiki/File:Basketball_Robot.JPG) | Photojunkie | Public domain |
+| Moonlit Farmstead | [Barn in the Stars.jpg](https://commons.wikimedia.org/wiki/File:Barn_in_the_Stars.jpg) | 420 Photography | CC0 |
+| Neon Drift Racing | [Highway light trains at night (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Highway_light_trains_at_night_(Unsplash).jpg) | Jamie Street jamie452 | CC0 |
+| Pixel Dungeon Crawler | [Berlin Cathedral crypt room 4.jpg](https://commons.wikimedia.org/wiki/File:Berlin_Cathedral_crypt_room_4.jpg) | Syced | CC0 |
+| Polar Rescue Squad | [Konrad Steffen Glacier Christiane Leister.jpg](https://commons.wikimedia.org/wiki/File:Konrad_Steffen_Glacier_Christiane_Leister.jpg) | Christiane Leister / Leister Expedition Go North 2022 | CC0 |
+| Sands of Eternity | [Milky Way over dunes in Great Sand Dunes National Park, Colorado, United States.jpg](https://commons.wikimedia.org/wiki/File:Milky_Way_over_dunes_in_Great_Sand_Dunes_National_Park,_Colorado,_United_States.jpg) | NPS/Patrick Myers | Public domain |
+| Shadow of the Iron Crown | [Gostynin castle in the fog by night.JPG](https://commons.wikimedia.org/wiki/File:Gostynin_castle_in_the_fog_by_night.JPG) | Zwisamito2 | Public domain |
+| Sky Pirates of Zephyr | [Cumulus clouds over Tegucigalpa, Honduras.jpg](https://commons.wikimedia.org/wiki/File:Cumulus_clouds_over_Tegucigalpa,_Honduras.jpg) | Straggles | CC0 |
+| Starfall Odyssey | [Keyhole Nebula - Hubble 1999.jpg](https://commons.wikimedia.org/wiki/File:Keyhole_Nebula_-_Hubble_1999.jpg) | NASA, The Hubble Heritage Team (AURA/STScI) | Public domain |
+| Velocity Underground | [Long exposure traffic tunnel (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Long_exposure_traffic_tunnel_(Unsplash).jpg) | Alessio Lin lin_alessio | CC0 |
+| Witchwood Chronicles | [Mist over a dark forest (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Mist_over_a_dark_forest_(Unsplash).jpg) | Paul Gilmore paulgilmore_ | CC0 |

@@ -34,7 +34,7 @@ final class ImageController
         return $this->svg(match ($info['type']) {
             'gift_card' => $this->giftCard($info['name'], $info['platform'], $hash),
             'software' => $this->software($info['name'], $hash),
-            default => $this->game($info['name'], $hash),
+            default => $this->photoGame($slug, $info['name'], $hash) ?? $this->game($info['name'], $hash),
         });
     }
 
@@ -59,6 +59,24 @@ final class ImageController
   {$cards}
 </svg>
 SVG);
+    }
+
+    /**
+     * Game with a CC0 / public-domain background photo from assets/covers/{slug}.jpg
+     * (sources and licenses: README, Credits). The photo is embedded as a data URI because
+     * an SVG shown through <img> may not load external files. Null = no photo, use generated art.
+     */
+    private function photoGame(string $slug, string $name, int $hash): ?string
+    {
+        $file = dirname(__DIR__, 2).'/assets/covers/'.$slug.'.jpg';
+        if (!preg_match('/^[a-z0-9-]+$/', $slug) || !is_file($file)) {
+            return null;
+        }
+        $hue = self::HUES[$hash % 12];
+        $photo = '<image href="data:image/jpeg;base64,'.base64_encode((string) file_get_contents($file)).'" width="600" height="800" preserveAspectRatio="xMidYMid slice"/>'
+            ."<rect width=\"600\" height=\"800\" fill=\"hsl({$hue},70%,30%)\" opacity=\".18\"/>"; // light brand tint
+
+        return $this->cover($hue, $hue, $photo, $this->titleText($name, 680, '#fff'));
     }
 
     /** Game: gradient sky, generated scenery, big title like a real box cover */
