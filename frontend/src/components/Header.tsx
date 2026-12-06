@@ -1,7 +1,11 @@
-import { Link, NavLink } from 'react-router'
+import { useCallback, useRef, useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router'
 import { useAuth } from '../store/auth'
 import { cartCount, useCart } from '../store/cart'
-import { CartIcon, MenuIcon, UserIcon } from './Icons'
+import CategoriesMenu from './CategoriesMenu'
+import { CartIcon, CloseIcon, MenuIcon, SearchIcon, UserIcon } from './Icons'
+import Logo from './Logo'
+import MobileMenu from './MobileMenu'
 import SearchBox from './SearchBox'
 
 /** Secondary nav: category shortcuts are plain store URLs, so they're shareable and use the same filters */
@@ -15,53 +19,93 @@ const CATEGORY_LINKS = [
   { to: '/store?platform=nintendo', label: 'Nintendo' },
 ]
 
+/**
+ * Desktop (md+): logo, big search, cart, account; below it the category bar with the Categories menu.
+ * Mobile: hamburger, logo, then search / cart / account icons. The search icon opens a search overlay,
+ * the hamburger a full-screen drawer. Both close when the route changes: they remember the location
+ * key they were opened on, so no effect is needed.
+ */
 export default function Header() {
   const count = useCart((s) => cartCount(s.items))
   const signedIn = useAuth((s) => !!s.token)
+  const location = useLocation()
+  const [menuAt, setMenuAt] = useState<string | null>(null)
+  const [searchAt, setSearchAt] = useState<string | null>(null)
+  const menuOpen = menuAt === location.key
+  const searchOpen = searchAt === location.key
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  // Stable callback (the drawer's effect depends on it); focus goes back to the hamburger
+  const closeMenu = useCallback(() => {
+    setMenuAt(null)
+    menuButtonRef.current?.focus()
+  }, [])
+
+  const cartLink = (
+    <Link to="/cart" className="relative p-1 hover:text-accent" aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}>
+      <CartIcon className="h-7 w-7" />
+      {count > 0 && (
+        <span aria-hidden className="absolute -right-1.5 -top-1 min-w-5 rounded-full bg-accent px-1 text-center text-xs font-bold text-card">
+          {count}
+        </span>
+      )}
+    </Link>
+  )
 
   return (
     <header className="sticky top-0 z-40">
       <div className="bg-bg">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4">
-          <Link to="/" className="flex items-baseline gap-1 text-3xl font-extrabold tracking-tight" aria-label="Eneba demo, homepage">
-            <span>eneba</span>
-            <span className="rounded-sm bg-accent px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-card">demo</span>
-          </Link>
-          <div className="order-last w-full lg:order-none lg:w-auto lg:flex-1">
+        {/* Mobile bar */}
+        <div className="flex items-center gap-3 px-4 py-3 md:hidden">
+          <button ref={menuButtonRef} type="button" onClick={() => setMenuAt(location.key)} aria-label="Open menu" aria-haspopup="dialog" className="-ml-1 p-1 hover:text-accent">
+            <MenuIcon className="h-7 w-7" />
+          </button>
+          <Logo className="text-2xl" />
+          <div className="ml-auto flex items-center gap-3">
+            <button type="button" onClick={() => setSearchAt(searchOpen ? null : location.key)} aria-label={searchOpen ? 'Close search' : 'Search'} aria-expanded={searchOpen} className="p-1 hover:text-accent">
+              {searchOpen ? <CloseIcon className="h-7 w-7" /> : <SearchIcon className="h-7 w-7" />}
+            </button>
+            {cartLink}
+            <Link to={signedIn ? '/account' : '/login'} aria-label={signedIn ? 'My account' : 'Sign in'} className="p-1 hover:text-accent">
+              <UserIcon className="h-7 w-7" />
+            </Link>
+          </div>
+        </div>
+        {searchOpen && (
+          <div className="border-t border-line px-4 pb-4 pt-3 md:hidden">
+            <SearchBox placeholder="Search games, cards…" autoFocus />
+          </div>
+        )}
+
+        {/* Desktop bar */}
+        <div className="mx-auto hidden max-w-7xl items-center gap-6 px-4 py-4 md:flex">
+          <Logo />
+          <div className="flex-1">
             <SearchBox />
           </div>
-          <nav aria-label="Account" className="ml-auto flex items-center gap-5 font-semibold lg:ml-0">
-            <Link to="/cart" className="relative p-1 hover:text-accent" aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}>
-              <CartIcon className="h-7 w-7" />
-              {count > 0 && (
-                <span aria-hidden className="absolute -right-1.5 -top-1 min-w-5 rounded-full bg-accent px-1 text-center text-xs font-bold text-card">
-                  {count}
-                </span>
+          <nav aria-label="Account" className="flex items-center gap-5 font-semibold">
+            {cartLink}
+            <span className="flex items-center gap-2">
+              <UserIcon className="h-6 w-6" />
+              {signedIn ? (
+                <>
+                  <NavLink to="/orders" className="hover:text-accent">Orders</NavLink>
+                  <span aria-hidden className="text-muted">|</span>
+                  <NavLink to="/account" className="hover:text-accent">Account</NavLink>
+                </>
+              ) : (
+                <>
+                  <Link to="/login" className="hover:text-accent">Sign in</Link>
+                  <span aria-hidden className="text-muted">|</span>
+                  <Link to="/register" className="hover:text-accent">Register</Link>
+                </>
               )}
-            </Link>
-            {signedIn ? (
-              <span className="flex items-center gap-2">
-                <UserIcon className="h-6 w-6" />
-                <NavLink to="/orders" className="hidden hover:text-accent sm:inline">Orders</NavLink>
-                <span aria-hidden className="hidden text-muted sm:inline">|</span>
-                <NavLink to="/account" className="hover:text-accent">Account</NavLink>
-              </span>
-            ) : (
-              <span className="flex items-center gap-2">
-                <UserIcon className="h-6 w-6" />
-                <Link to="/login" className="hover:text-accent">Sign in</Link>
-                <span aria-hidden className="hidden text-muted sm:inline">|</span>
-                <Link to="/register" className="hidden hover:text-accent sm:inline">Register</Link>
-              </span>
-            )}
+            </span>
           </nav>
         </div>
       </div>
-      <nav aria-label="Categories" className="bg-nav">
-        <div className="mx-auto flex max-w-7xl items-center gap-6 overflow-x-auto px-4 py-2.5 text-[15px] font-medium whitespace-nowrap">
-          <Link to="/store" className="flex items-center gap-2 hover:text-accent">
-            <MenuIcon /> All products
-          </Link>
+      <nav aria-label="Categories" className="hidden bg-nav md:block">
+        <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-2.5 text-[15px] font-medium whitespace-nowrap">
+          <CategoriesMenu />
           {CATEGORY_LINKS.map((l) => (
             <Link key={l.to} to={l.to} className="hover:text-accent">{l.label}</Link>
           ))}
@@ -70,6 +114,7 @@ export default function Header() {
           </Link>
         </div>
       </nav>
+      {menuOpen && <MobileMenu links={CATEGORY_LINKS} onClose={closeMenu} />}
     </header>
   )
 }

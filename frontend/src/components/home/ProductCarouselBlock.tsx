@@ -15,15 +15,15 @@ export default function ProductCarouselBlock({ title, endpoint, band = false }: 
   if (!isPending && !data?.items.length) return null
 
   return (
-    <section aria-labelledby={headingId} className={`full-bleed py-10 ${band ? 'bg-nav' : ''}`}>
+    <section aria-labelledby={headingId} className={`full-bleed py-6 sm:py-10 ${band ? 'bg-nav' : ''}`}>
       <div className="mx-auto max-w-7xl px-4">
-        <h2 id={headingId} className="mb-6 text-3xl font-extrabold">{title}</h2>
-        {/* Native horizontal scroll with snap: works with touch, trackpad and Tab focus */}
-        <div className="-mx-4 flex snap-x gap-5 overflow-x-auto px-4 pb-3">
+        <h2 id={headingId} className="mb-4 text-2xl font-extrabold sm:mb-6 sm:text-3xl">{title}</h2>
+        {/* Mobile: a vertical list of row cards (first 4). sm+: native horizontal scroll with snap. */}
+        <div className="flex flex-col gap-3 sm:-mx-4 sm:flex-row sm:snap-x sm:gap-5 sm:overflow-x-auto sm:px-4 sm:pb-3">
           {isPending
             ? Array.from({ length: 5 }, (_, i) => <div key={i} className="h-96 w-56 shrink-0 animate-pulse bg-card" aria-hidden />)
-            : data!.items.map((p) => (
-                <div key={p.id} className="w-44 shrink-0 snap-start sm:w-56">
+            : data!.items.map((p, i) => (
+                <div key={p.id} className={`shrink-0 snap-start sm:w-56 ${i >= 4 ? "max-sm:hidden" : ""}`}>
                   <ProductCard product={p} />
                 </div>
               ))}

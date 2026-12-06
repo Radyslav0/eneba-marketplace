@@ -22,7 +22,7 @@ function useDebounced<T>(value: T, ms: number) {
  * ↑/↓ moves through suggestions, Enter opens one (or searches), Esc closes.
  * Typo tolerance lives in the backend (pg_trgm), so "witchwod" still finds "Witchwood".
  */
-export default function SearchBox() {
+export default function SearchBox({ placeholder = 'Search for games, gift cards and more', autoFocus = false }: { placeholder?: string; autoFocus?: boolean }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [params] = useSearchParams()
@@ -32,6 +32,7 @@ export default function SearchBox() {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
   const listId = useId()
+  const inputId = useId() // unique: the mobile overlay and the desktop header can both render a SearchBox
   const rootRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -88,11 +89,12 @@ export default function SearchBox() {
       onBlur={(e) => !rootRef.current?.contains(e.relatedTarget as Node) && setOpen(false)}
     >
       <form role="search" className="relative" onSubmit={(e) => (e.preventDefault(), submitSearch())}>
-        <label htmlFor="site-search" className="sr-only">
+        <label htmlFor={inputId} className="sr-only">
           Search games, gift cards and software
         </label>
         <input
-          id="site-search"
+          id={inputId}
+          autoFocus={autoFocus}
           type="search"
           role="combobox"
           aria-expanded={showList}
@@ -100,7 +102,7 @@ export default function SearchBox() {
           aria-autocomplete="list"
           aria-activedescendant={showList && active >= 0 ? `${listId}-${active}` : undefined}
           autoComplete="off"
-          placeholder="Search for games, gift cards and more"
+          placeholder={placeholder}
           ref={inputRef}
           className="w-full rounded-sm border-2 border-white bg-transparent py-3 pl-12 pr-12 text-lg font-semibold text-white placeholder:font-medium placeholder:text-muted focus:border-accent focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           value={text}

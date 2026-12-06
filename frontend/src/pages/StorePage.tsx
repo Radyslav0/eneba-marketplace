@@ -178,7 +178,7 @@ export default function StorePage() {
           {products.data?.items.length === 0 && (
             <p className="panel p-8 text-center text-lg">No products match. Try a different spelling or clear some filters.</p>
           )}
-          <div className={`grid grid-cols-2 gap-6 lg:grid-cols-3 xl:grid-cols-4 ${products.isFetching ? 'opacity-70' : ''}`} aria-busy={products.isFetching}>
+          <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4 ${products.isFetching ? 'opacity-70' : ''}`} aria-busy={products.isFetching}>
             {products.data?.items.map((p) => <ProductCard key={p.id} product={p} />)}
           </div>
 
