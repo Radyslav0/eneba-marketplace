@@ -10,10 +10,8 @@ sed -i "s/<VirtualHost \*:[0-9]*>/<VirtualHost *:${PORT}>/" /etc/apache2/sites-a
 php bin/console cache:clear --no-interaction
 php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
 
-# Idempotent seed (no-op if data exists). Command is added in a later milestone.
-if php bin/console list app 2>/dev/null | grep -q "app:seed"; then
-  php bin/console app:seed --no-interaction
-fi
+# Idempotent demo seed: no-op when the catalog already has data
+php bin/console app:seed --no-interaction
 
 chown -R www-data:www-data var
 exec "$@"
