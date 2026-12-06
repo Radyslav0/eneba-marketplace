@@ -369,35 +369,33 @@ comparison, sign-up/sign-in/account deletion, Eneba-like styling.
 
 ## How I used AI
 
-**Workflow.** I used Claude Code (Claude Opus) as a pair programmer in milestones: first a short plan (schema,
-endpoints, folders) which I reviewed and adjusted, then a deployable skeleton that **I** deployed to
-Neon/Render/Vercel by following its click-by-click instructions, then features in separate commits, then a
-browser test checklist, then styling and this README. The complete conversation is exported in [`/ai-logs`](ai-logs).
+**Workflow.** I used Claude Code (Claude Opus) as a pair programmer, milestone by milestone: a short plan I
+reviewed and adjusted, a deployable skeleton, then features in separate commits, styling and this README. The
+full conversation is exported in [`/ai-logs`](ai-logs).
 
-**Where I steered or corrected it:**
-- Added requirements to the initial plan: integer cents with explicit EUR, a `/home/layout` endpoint so the
-  homepage is fully backend-driven, JWT in the header because of the cross-domain deploy, keys stored per order
-  item with reveal/copy, and "From €X" pricing from offers.
-- Before the first push, asked it to verify `.gitignore` and scan the git history for secrets (it added a
-  repo-wide `*.pem` rule).
-- The first UI was too far from eneba.com. I gave it real Eneba screenshots (kept out of git) and a precise
-  spec: violet background, card layout, region colours, filter sidebar with counts, chips, Montserrat, a
-  generated-cover approach.
-- While testing, I found that opening another user's order showed a message blaming the server cold start;
-  that led to a proper "not found" state for 404s.
-- Asked for the hosting rationale in this README.
+**My decisions and input:**
+- The stack and hosting: Symfony + React/TypeScript to match Eneba's own stack, Neon PostgreSQL for `pg_trgm`
+  fuzzy search, Vercel + Render, and JWT in the `Authorization` header because of the cross-domain setup.
+- Requirements added to the plan: integer cents with EUR, a `/home/layout` endpoint so the homepage is
+  backend-driven, keys per order item with reveal/copy, "From €X" pricing from offers.
+- Design direction: I gave it real Eneba screenshots (kept out of git) and a detailed spec to match.
+- Bugs I found while testing: opening another user's order showed a misleading "server waking up" message
+  (now a proper 404 state), and browsers kept showing old covers after the photo update (now cache-busted URLs).
+- A friend peer-reviewed the live site and I passed his findings to Claude: password policy, email verification,
+  card expiry validation, a full security review (fixes listed under [Security](#security)) and the mobile menu
+  (still open).
 
-**Where it caught or fixed its own mistakes** (visible in the logs): it first charged the card *before* taking
-stock, then reordered to validate → reserve → charge so a sell-out can't happen after charging; it corrected a
-banner that claimed "up to 55%" when the real maximum was 54%; it fixed Doctrine/Symfony deprecations seen in
-the production-image logs, and broken words in generated covers after rendering them.
+**What I verified myself:** the deployments (health check showing DB + `pg_trgm` on Neon) and the purchase
+checklist in the browser (typo search, filters, cart, sign-up, declined and successful payment, key reveal/copy,
+order history, another user's order, account deletion).
 
-**What I verified manually:** the deployments (health endpoint showing DB + pg_trgm on Neon), the purchase flow
-in the browser following the checklist (search with typos, filters, cart, sign-up with terms, declined and
-successful payment, key reveal/copy, order history, access to another user's order, account deletion), and
-every design comparison against the reference screenshots. I read through each commit so I can explain the
-code: the parts I'd point to first are `CatalogRepository::search()`/`conditions()` (search and facets) and
-`OrderService::pay()` (the checkout transaction).
+**What I did not do:** I didn't read every commit line by line. I reviewed the key parts and can explain them:
+the payment flow (`OrderService::pay()`), search (`CatalogRepository::search()`/`conditions()`) and auth
+(security config, sign-up and verification in `AuthController`).
+
+**Where Claude corrected itself** (visible in the logs): it first charged the card before taking stock and
+reordered that; it fixed a banner claiming "up to 55%" when the real maximum was 54%; and it fixed a README
+edit that had duplicated a block of text.
 
 ## Credits
 
