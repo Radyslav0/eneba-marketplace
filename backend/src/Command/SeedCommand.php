@@ -135,7 +135,7 @@ final class SeedCommand extends Command
             }
         }
 
-        $this->em->persist(new Banner('Winter Sale: up to 55% off', 'Game keys, gift cards and software from trusted sellers. Instant digital delivery.', 'Shop deals', '/store?sort=discount', '/api/images/banners/winter-sale.svg', 1));
+        $this->em->persist(new Banner('Winter Sale: discounts of 50% and more', 'Game keys, gift cards and software from trusted sellers. Instant digital delivery.', 'Shop deals', '/store?sort=discount', '/api/images/banners/winter-sale.svg', 1));
         $this->em->persist(new Banner('Gift cards for every platform', 'Top up Steam, PlayStation, Xbox and Nintendo wallets in seconds.', 'Browse gift cards', '/store?type=gift_card', '/api/images/banners/gift-cards.svg', 2));
 
         $this->em->persist(new HomeBlock('banner', 'banner', null, 1));

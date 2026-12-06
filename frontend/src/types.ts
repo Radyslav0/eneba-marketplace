@@ -35,3 +35,7 @@ export type FilterOptions = {
   priceRange: { minCents: number; maxCents: number; currency: 'EUR' }
   sorts: string[]
 }
+
+export type HomeBlock = { id: string; type: 'banner' | 'product_carousel' | string; title: string | null; endpoint: string }
+
+export type Banner = { id: number; title: string; subtitle: string; ctaLabel: string; link: string; imageUrl: string }
