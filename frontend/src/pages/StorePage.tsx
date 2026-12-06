@@ -1,13 +1,14 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { type FormEvent } from 'react'
-import { useSearchParams } from 'react-router'
-import FilterSection, { Checkbox } from '../components/FilterSection'
+import { Link, useSearchParams } from 'react-router'
+import FilterSection, { FacetList, FilterDropdown } from '../components/FilterSection'
 import { CloseIcon, SortIcon } from '../components/Icons'
+import Pagination from '../components/Pagination'
 import ProductCard from '../components/ProductCard'
 import { ErrorState, Loading } from '../components/Status'
 import { api } from '../lib/api'
 import { eurosToCents, formatPrice } from '../lib/format'
-import type { FilterOptions, ProductPage, Ref } from '../types'
+import type { FilterOptions, ProductPage } from '../types'
 
 const SORT_LABELS: Record<string, string> = {
   relevance: 'Best match',
@@ -17,6 +18,29 @@ const SORT_LABELS: Record<string, string> = {
   newest: 'Newest',
   discount: 'Biggest discount',
 }
+
+/** Keys are region-locked, so a country maps to the regions whose keys can be activated there. */
+const COUNTRIES = [
+  { code: 'LT', name: 'Lithuania', regions: ['global', 'europe'] },
+  { code: 'DE', name: 'Germany', regions: ['global', 'europe'] },
+  { code: 'PL', name: 'Poland', regions: ['global', 'europe'] },
+  { code: 'GB', name: 'United Kingdom', regions: ['global', 'europe'] },
+  { code: 'US', name: 'United States', regions: ['global', 'north-america'] },
+  { code: 'CA', name: 'Canada', regions: ['global', 'north-america'] },
+]
+
+const TAGS = [
+  { label: 'Steam games', to: '/store?platform=steam&type=game' },
+  { label: 'PlayStation games', to: '/store?platform=playstation&type=game' },
+  { label: 'Xbox games', to: '/store?platform=xbox&type=game' },
+  { label: 'Nintendo games', to: '/store?platform=nintendo&type=game' },
+  { label: 'Gift cards', to: '/store?type=gift_card' },
+  { label: 'Software', to: '/store?type=software' },
+  { label: 'Games under €10', to: '/store?type=game&maxPrice=1000' },
+  { label: 'Biggest discounts', to: '/store?sort=discount' },
+  { label: 'New releases', to: '/store?sort=newest' },
+  { label: 'Global keys', to: '/store?region=global' },
+]
 
 type ListKey = 'platform' | 'region' | 'type'
 
@@ -45,7 +69,13 @@ export default function StorePage() {
   }
   const toggle = (key: ListKey, slug: string) => {
     const current = list(key)
-    update({ [key]: (current.includes(slug) ? current.filter((s) => s !== slug) : [...current, slug]).join(',') })
+    const next = current.includes(slug) ? current.filter((s) => s !== slug) : [...current, slug]
+    // Editing regions by hand means the country preset no longer applies
+    update({ [key]: next.join(','), ...(key === 'region' ? { country: undefined } : {}) })
+  }
+  const setCountry = (code: string) => {
+    const country = COUNTRIES.find((c) => c.code === code)
+    update({ country: country?.code, region: country?.regions.join(',') })
   }
 
   const onPriceSubmit = (e: FormEvent<HTMLFormElement>) => {
@@ -57,27 +87,15 @@ export default function StorePage() {
     })
   }
   const centsToInput = (v: string | null) => (v ? String(Number(v) / 100) : '')
-
-  // Active-filter chips
-  const nameOf = (options: Ref[] | undefined, slug: string) => options?.find((o) => o.slug === slug)?.name ?? slug
-  const chips: { label: string; remove: () => void }[] = []
-  if (q) chips.push({ label: `Search: ${q}`, remove: () => update({ q: undefined }) })
-  for (const [key, label, options] of [
-    ['type', 'Type', filters.data?.types],
-    ['platform', 'Platform', filters.data?.platforms],
-    ['region', 'Region', filters.data?.regions],
-  ] as const) {
-    for (const slug of list(key)) chips.push({ label: `${label}: ${nameOf(options, slug)}`, remove: () => toggle(key, slug) })
-  }
   const minP = params.get('minPrice')
   const maxP = params.get('maxPrice')
-  if (minP || maxP) {
-    chips.push({
-      label: `Price: ${minP ? formatPrice(Number(minP)) : '€0'} – ${maxP ? formatPrice(Number(maxP)) : 'any'}`,
-      remove: () => update({ minPrice: undefined, maxPrice: undefined }),
-    })
-  }
 
+  const facetConfig = [
+    { key: 'type' as const, label: 'Type', options: filters.data?.types ?? [] },
+    { key: 'platform' as const, label: 'Platforms', options: filters.data?.platforms ?? [] },
+    { key: 'region' as const, label: 'Regions', options: filters.data?.regions ?? [] },
+  ]
+  const hasFilters = [...params.keys()].some((k) => k !== 'sort' && k !== 'page')
   const page = products.data?.page ?? 1
   const sort = params.get('sort') ?? (q ? 'relevance' : 'popular')
 
@@ -89,55 +107,52 @@ export default function StorePage() {
         <aside aria-label="Filters" className="flex h-fit flex-col gap-1">
           <FilterSection title="Price range (EUR)">
             <form onSubmit={onPriceSubmit} key={`${minP}-${maxP}`} className="flex items-center gap-3">
-              <input name="min" aria-label="Minimum price in euros" inputMode="decimal" placeholder="From" className="input bg-bg" defaultValue={centsToInput(minP)} onBlur={(e) => e.currentTarget.form?.requestSubmit()} />
+              <input name="min" aria-label="Minimum price in euros" inputMode="decimal" placeholder="From" className="input bg-nav" defaultValue={centsToInput(minP)} onBlur={(e) => e.currentTarget.form?.requestSubmit()} />
               <span aria-hidden>–</span>
-              <input name="max" aria-label="Maximum price in euros" inputMode="decimal" placeholder="To" className="input bg-bg" defaultValue={centsToInput(maxP)} onBlur={(e) => e.currentTarget.form?.requestSubmit()} />
+              <input name="max" aria-label="Maximum price in euros" inputMode="decimal" placeholder="To" className="input bg-nav" defaultValue={centsToInput(maxP)} onBlur={(e) => e.currentTarget.form?.requestSubmit()} />
               <button className="sr-only">Apply price</button>
             </form>
           </FilterSection>
-          <FilterSection title="Region">
-            <label htmlFor="f-region" className="sr-only">Region</label>
-            <select id="f-region" className="input bg-bg" value={list('region')[0] ?? ''} onChange={(e) => update({ region: e.target.value })}>
-              <option value="">All regions</option>
-              {filters.data?.regions.map((r) => (
-                <option key={r.slug} value={r.slug}>
-                  {r.name} ({facets?.region[r.slug] ?? 0})
-                </option>
-              ))}
+          <FilterSection title="Country">
+            <label htmlFor="f-country" className="sr-only">Country where you will activate the key</label>
+            <select id="f-country" className="input bg-nav" value={params.get('country') ?? ''} onChange={(e) => setCountry(e.target.value)}>
+              <option value="">All countries</option>
+              {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
             </select>
+            <p className="mt-2 text-xs text-muted">Shows only keys that can be activated there.</p>
           </FilterSection>
           <FilterSection title="Product type">
-            <fieldset>
-              <legend className="sr-only">Product type</legend>
-              {filters.data?.types.map((t) => (
-                <Checkbox key={t.slug} label={t.name} count={facets?.type[t.slug] ?? 0} checked={list('type').includes(t.slug)} onChange={() => toggle('type', t.slug)} />
-              ))}
-            </fieldset>
+            <FacetList label="Product type" options={filters.data?.types ?? []} counts={facets?.type} selected={list('type')} onToggle={(s) => toggle('type', s)} />
           </FilterSection>
           <FilterSection title="Platforms">
-            <fieldset>
-              <legend className="sr-only">Platforms</legend>
-              {filters.data?.platforms.map((p) => (
-                <Checkbox key={p.slug} label={p.name} count={facets?.platform[p.slug] ?? 0} checked={list('platform').includes(p.slug)} onChange={() => toggle('platform', p.slug)} />
-              ))}
-            </fieldset>
+            <FacetList label="Platforms" searchable limit={8} options={filters.data?.platforms ?? []} counts={facets?.platform} selected={list('platform')} onToggle={(s) => toggle('platform', s)} />
+          </FilterSection>
+          <FilterSection title="Regions">
+            <FacetList label="Regions" searchable limit={8} options={filters.data?.regions ?? []} counts={facets?.region} selected={list('region')} onToggle={(s) => toggle('region', s)} />
           </FilterSection>
         </aside>
 
         <section aria-label="Results">
-          {chips.length > 0 && (
-            <div className="mb-5 flex flex-wrap items-center gap-3">
-              {chips.map((c) => (
-                <button key={c.label} onClick={c.remove} className="flex items-center gap-2 rounded-full bg-card px-4 py-2 font-semibold hover:bg-nav" aria-label={`Remove filter ${c.label}`}>
-                  {c.label}
-                  <CloseIcon className="h-5 w-5" />
-                </button>
-              ))}
-              <button className="font-semibold text-accent hover:underline" onClick={() => setParams({})}>
-                Clear all
+          <div className="mb-5 flex flex-wrap items-center gap-3">
+            {q && (
+              <button onClick={() => update({ q: undefined })} className="flex items-center gap-2 rounded-full bg-card px-4 py-2 font-semibold hover:bg-nav" aria-label={`Remove search ${q}`}>
+                Search: {q} <CloseIcon className="h-5 w-5" />
               </button>
-            </div>
-          )}
+            )}
+            {facetConfig.map(({ key, label, options }) => (
+              <FilterDropdown key={key} label={label} selectedCount={list(key).length} onClear={() => update({ [key]: undefined, ...(key === 'region' ? { country: undefined } : {}) })}>
+                <FacetList label={label} searchable options={options} counts={facets?.[key]} selected={list(key)} onToggle={(s) => toggle(key, s)} />
+              </FilterDropdown>
+            ))}
+            {(minP || maxP) && (
+              <button onClick={() => update({ minPrice: undefined, maxPrice: undefined })} className="flex items-center gap-2 rounded-full bg-card px-4 py-2 font-semibold hover:bg-nav" aria-label="Remove price filter">
+                Price: {minP ? formatPrice(Number(minP)) : '€0'} – {maxP ? formatPrice(Number(maxP)) : 'any'} <CloseIcon className="h-5 w-5" />
+              </button>
+            )}
+            {hasFilters && (
+              <button className="font-semibold text-accent hover:underline" onClick={() => setParams({})}>Clear all</button>
+            )}
+          </div>
 
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <p className="font-semibold" role="status">
@@ -149,9 +164,7 @@ export default function StorePage() {
               <select id="sort" className="cursor-pointer bg-transparent font-bold focus:outline-none [&>option]:bg-card" value={sort} onChange={(e) => update({ sort: e.target.value })}>
                 {Object.entries(SORT_LABELS)
                   .filter(([k]) => k !== 'relevance' || q)
-                  .map(([k, label]) => (
-                    <option key={k} value={k}>{label}</option>
-                  ))}
+                  .map(([k, label]) => <option key={k} value={k}>{label}</option>)}
               </select>
             </div>
           </div>
@@ -165,15 +178,36 @@ export default function StorePage() {
             {products.data?.items.map((p) => <ProductCard key={p.id} product={p} />)}
           </div>
 
-          {products.data && products.data.pages > 1 && (
-            <nav aria-label="Pagination" className="mt-8 flex items-center justify-center gap-4">
-              <button className="btn-outline" disabled={page <= 1} onClick={() => update({ page: String(page - 1) })}>Previous</button>
-              <span>Page {page} of {products.data.pages}</span>
-              <button className="btn-outline" disabled={page >= products.data.pages} onClick={() => update({ page: String(page + 1) })}>Next</button>
-            </nav>
-          )}
+          {products.data && <Pagination page={page} pages={products.data.pages} onChange={(p) => (update({ page: String(p) }), window.scrollTo(0, 0))} />}
         </section>
       </div>
+
+      <section aria-label="More from the store" className="panel mt-12 space-y-4 p-6 leading-relaxed md:p-8">
+        <h2 className="font-semibold">You might also like:</h2>
+        <ul className="flex flex-wrap gap-2">
+          {TAGS.map((t) => (
+            <li key={t.label}>
+              <Link to={t.to} className="block rounded-full bg-nav px-3 py-1 text-sm text-muted hover:text-white">{t.label}</Link>
+            </li>
+          ))}
+        </ul>
+        <h2 className="pt-4 text-2xl font-bold">Buy games, gift cards and software in one place</h2>
+        <p>Games, gift cards and software keys from verified sellers, compared side by side so you always see the lowest price first. Keys are delivered instantly after payment.</p>
+        <h3 className="pt-2 text-lg font-bold">Games</h3>
+        <p>
+          From big releases to indie gems: browse <Link to="/store?type=game&maxPrice=1000" className="text-accent hover:underline">games under €10</Link>, explore{' '}
+          <Link to="/store?platform=xbox&type=game" className="text-accent hover:underline">Xbox games</Link> and{' '}
+          <Link to="/store?platform=playstation&type=game" className="text-accent hover:underline">PlayStation games</Link>, or find something for the whole family among{' '}
+          <Link to="/store?platform=nintendo" className="text-accent hover:underline">Nintendo titles</Link>.
+        </p>
+        <h3 className="pt-2 text-lg font-bold">Gift cards and software</h3>
+        <p>
+          Top up your wallet with <Link to="/store?type=gift_card" className="text-accent hover:underline">gift cards</Link> for Steam, PlayStation, Xbox and Nintendo, or get{' '}
+          <Link to="/store?type=software" className="text-accent hover:underline">antivirus, office and VPN software</Link> at a lower price than the official store.
+        </p>
+        <h3 className="pt-2 text-lg font-bold">Why buy here</h3>
+        <p>Prices below the recommended retail price, rated sellers, region information on every product, and the final price shown before you pay, with no hidden fees.</p>
+      </section>
     </div>
   )
 }

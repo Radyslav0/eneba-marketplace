@@ -50,8 +50,8 @@ export function PrivacyPage() {
         <li><strong className="text-white">Orders:</strong> items, prices, dates and the generated keys.</li>
         <li><strong className="text-white">Card details:</strong> not stored. Card fields are only checked for format during the simulated payment and then discarded.</li>
       </ul>
-      <h2>In your browser</h2>
-      <p>We keep your cart and your sign-in token in your browser's local storage so you stay signed in. We use no tracking or advertising cookies, and fonts are self-hosted, so no third-party requests are made.</p>
+      <h2 id="cookies">Cookies and your browser</h2>
+      <p>We keep your cart and your sign-in token in your browser's local storage so you stay signed in. We set no cookies at all (so there are no cookie settings to change), and fonts are self-hosted, so no third-party requests are made.</p>
       <h2>Why</h2>
       <p>Only to provide the service: sign you in, process your orders and show your order history (contract performance, GDPR Art. 6(1)(b)).</p>
       <h2>Where</h2>
