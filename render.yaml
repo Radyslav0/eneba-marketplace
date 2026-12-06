@@ -1,0 +1,27 @@
+# Render Blueprint: one Docker web service for the Symfony API.
+services:
+  - type: web
+    name: eneba-marketplace-api
+    runtime: docker
+    region: frankfurt
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    buildFilter:
+      paths: ["backend/**"]
+    envVars:
+      - key: APP_ENV
+        value: prod
+      - key: APP_SECRET
+        generateValue: true
+      - key: DATABASE_URL        # Neon connection string (direct, sslmode=require)
+        sync: false
+      - key: CORS_ALLOW_ORIGIN   # regex of the Vercel origin(s)
+        sync: false
+      - key: JWT_SECRET_KEY      # PEM contents of private key
+        sync: false
+      - key: JWT_PUBLIC_KEY      # PEM contents of public key
+        sync: false
+      - key: JWT_PASSPHRASE
+        sync: false

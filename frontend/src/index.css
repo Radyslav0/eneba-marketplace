@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+/* Eneba-like palette (refined in the styling milestone) */
+@theme {
+  --color-bg: #1d0d3e;
+  --color-surface: #2a1458;
+  --color-accent: #fad10a;
+}
+
+body {
+  @apply bg-bg text-white antialiased;
+  font-family: system-ui, sans-serif;
+}

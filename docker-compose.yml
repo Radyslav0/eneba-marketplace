@@ -1,0 +1,34 @@
+# Local dev: Postgres (with pg_trgm available) + optional backend built from the PROD Dockerfile.
+#   docker compose up -d db          -> DB only, run backend with `symfony serve`
+#   docker compose up --build        -> DB + production-like backend on http://localhost:8080
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    ports: ["5432:5432"]
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app"]
+      interval: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["8080:8080"]
+    environment:
+      APP_SECRET: local-prod-test-secret
+      DATABASE_URL: postgresql://app:app@db:5432/app?charset=utf8
+      CORS_ALLOW_ORIGIN: '^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$'
+      JWT_SECRET_KEY: /var/www/app/config/jwt/private.pem
+      JWT_PUBLIC_KEY: /var/www/app/config/jwt/public.pem
+      JWT_PASSPHRASE: dev-only-passphrase
+    volumes:
+      - ./backend/config/jwt:/var/www/app/config/jwt:ro
+
+volumes:
+  db-data:
