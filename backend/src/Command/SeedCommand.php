@@ -139,8 +139,9 @@ final class SeedCommand extends Command
         $this->em->persist(new Banner('Gift cards for every platform', 'Top up Steam, PlayStation, Xbox and Nintendo wallets in seconds.', 'Browse gift cards', '/store?type=gift_card', '/api/images/banners/gift-cards.svg', 2));
 
         $this->em->persist(new HomeBlock('banner', 'banner', null, 1));
-        $this->em->persist(new HomeBlock('product_carousel', 'bestsellers', 'Best sellers', 2));
-        $this->em->persist(new HomeBlock('product_carousel', 'deals', 'Top deals', 3));
+        $this->em->persist(new HomeBlock('category_nav', 'categories', null, 2));
+        $this->em->persist(new HomeBlock('product_carousel', 'bestsellers', 'Best sellers', 3));
+        $this->em->persist(new HomeBlock('product_carousel', 'deals', 'Top deals', 4));
 
         $this->em->flush();
         $io->success(sprintf('Seeded %d products from %d sellers.', count(self::PRODUCTS), count(self::SELLERS)));

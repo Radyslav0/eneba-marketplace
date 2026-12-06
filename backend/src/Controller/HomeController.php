@@ -18,10 +18,27 @@ final class HomeController
         'banner' => '/api/home/banner',
         'bestsellers' => '/api/home/bestsellers',
         'deals' => '/api/home/deals',
+        'categories' => '/api/home/categories',
     ];
 
     public function __construct(private readonly CatalogRepository $catalog)
     {
+    }
+
+    /** Category shortcuts (product types, then platforms), built from catalog data */
+    #[Route('/categories', methods: ['GET'])]
+    public function categories(): JsonResponse
+    {
+        $options = $this->catalog->filterOptions();
+        $items = [];
+        foreach ($options['types'] as $t) {
+            $items[] = ['slug' => $t['slug'], 'label' => $t['name'], 'kind' => 'type', 'link' => '/store?type='.$t['slug']];
+        }
+        foreach ($options['platforms'] as $p) {
+            $items[] = ['slug' => $p['slug'], 'label' => $p['name'], 'kind' => 'platform', 'link' => '/store?platform='.$p['slug']];
+        }
+
+        return $this->cached(['items' => $items]);
     }
 
     #[Route('/layout', methods: ['GET'])]

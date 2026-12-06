@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import FilterSection, { FacetList, FilterDropdown } from '../components/FilterSection'
 import { CloseIcon, SortIcon } from '../components/Icons'
@@ -47,6 +47,7 @@ type ListKey = 'platform' | 'region' | 'type'
 /** The URL is the single source of truth for filters: shareable, back-button friendly. */
 export default function StorePage() {
   const [params, setParams] = useSearchParams()
+  const [filtersOpen, setFiltersOpen] = useState(false) // mobile only: sidebar hidden behind a toggle
   const q = params.get('q') ?? ''
   const list = (key: ListKey) => params.get(key)?.split(',').filter(Boolean) ?? []
 
@@ -103,8 +104,11 @@ export default function StorePage() {
     <div>
       <h1 className="mb-8 text-3xl font-extrabold leading-tight md:text-[2.6rem]">Games, gift cards, software and more | Best deals</h1>
 
-      <div className="grid gap-8 md:grid-cols-[280px_1fr]">
-        <aside aria-label="Filters" className="flex h-fit flex-col gap-1">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-[280px_minmax(0,1fr)]">
+        <button type="button" className="btn-primary w-full md:hidden" aria-expanded={filtersOpen} aria-controls="filter-sidebar" onClick={() => setFiltersOpen(!filtersOpen)}>
+          {filtersOpen ? 'Hide filters' : 'All filters'}
+        </button>
+        <aside id="filter-sidebar" aria-label="Filters" className={`h-fit flex-col gap-1 md:flex ${filtersOpen ? 'flex' : 'hidden'}`}>
           <FilterSection title="Price range (EUR)">
             <form onSubmit={onPriceSubmit} key={`${minP}-${maxP}`} className="flex items-center gap-3">
               <input name="min" aria-label="Minimum price in euros" inputMode="decimal" placeholder="From" className="input bg-nav" defaultValue={centsToInput(minP)} onBlur={(e) => e.currentTarget.form?.requestSubmit()} />

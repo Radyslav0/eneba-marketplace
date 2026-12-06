@@ -48,17 +48,17 @@ export default function ProductPage() {
         </ol>
       </nav>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         {/* Left: cover + title + key facts */}
         <div className="space-y-8">
-          <div className="grid gap-6 sm:grid-cols-[220px_1fr]">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-[220px_minmax(0,1fr)]">
             <img src={assetUrl(product.imageUrl)} alt={`${product.name} cover art`} className="w-full max-w-[220px]" />
             <div>
               <span className="inline-block rounded-full border border-teal px-3 py-0.5 text-sm font-bold text-teal">Instant delivery</span>
               <h1 className="mt-3 text-3xl font-extrabold leading-tight">{product.name}</h1>
               <RegionLabel region={product.region} className="mt-1" />
 
-              <dl className="mt-6 grid gap-6 border-b border-line pb-6 md:grid-cols-2">
+              <dl className="mt-6 grid grid-cols-1 gap-6 border-b border-line pb-6 md:grid-cols-2">
                 <Fact icon={<GlobeIcon className="h-8 w-8 text-pink" />} title={product.region.name}>
                   {isGlobal ? 'Can be activated in any country.' : `Can only be activated in ${product.region.name}. Check your account region before buying.`}
                 </Fact>

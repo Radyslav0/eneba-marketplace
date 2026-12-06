@@ -24,3 +24,5 @@ export function PlatformIcon({ platform, className = 'h-3.5 w-3.5' }: { platform
     return (<svg {...base(className)}><rect x="3" y="6" width="18" height="12" rx="3" /><path d="M8 6v12M16 6v12" /></svg>)
   return (<svg {...base(className)}><rect x="3" y="4" width="18" height="12" rx="1.5" /><path d="M8 20h8M12 16v4" /></svg>)
 }
+export const GiftIcon = ({ className }: P) => (<svg {...base(className)}><rect x="3" y="8" width="18" height="13" rx="1" /><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9 8 12 8zm0 0c2-4 6-4 6-1.5S15 8 12 8z" /></svg>)
+export const DiscIcon = ({ className }: P) => (<svg {...base(className)}><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.5" /></svg>)

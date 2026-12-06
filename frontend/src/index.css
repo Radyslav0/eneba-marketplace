@@ -58,3 +58,13 @@ body {
     @apply font-semibold text-accent underline-offset-2 hover:underline;
   }
 }
+
+/* Full-width sections inside the centered <main> (homepage hero and bands) */
+html {
+  overflow-x: clip;
+}
+@layer components {
+  .full-bleed {
+    @apply relative left-1/2 -ml-[50vw] w-screen;
+  }
+}

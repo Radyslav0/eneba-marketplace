@@ -5,7 +5,8 @@ import { api } from '../../lib/api'
 import type { ProductSummary } from '../../types'
 import ProductCard from '../ProductCard'
 
-export default function ProductCarouselBlock({ title, endpoint }: { title: string | null; endpoint: string }) {
+/** Product row on a full-width band; `band` alternates the darker background like eneba.com. */
+export default function ProductCarouselBlock({ title, endpoint, band = false }: { title: string | null; endpoint: string; band?: boolean }) {
   const headingId = useId()
   const { data, isPending } = useQuery({
     queryKey: ['home', endpoint],
@@ -14,26 +15,24 @@ export default function ProductCarouselBlock({ title, endpoint }: { title: strin
   if (!isPending && !data?.items.length) return null
 
   return (
-    <section aria-labelledby={headingId}>
-      <div className="mb-3 flex items-end justify-between">
-        <h2 id={headingId} className="text-2xl font-bold">
-          {title}
-        </h2>
+    <section aria-labelledby={headingId} className={`full-bleed py-10 ${band ? 'bg-nav' : ''}`}>
+      <div className="mx-auto max-w-7xl px-4">
+        <h2 id={headingId} className="mb-6 text-3xl font-extrabold">{title}</h2>
+        {/* Native horizontal scroll with snap: works with touch, trackpad and Tab focus */}
+        <div className="-mx-4 flex snap-x gap-5 overflow-x-auto px-4 pb-3">
+          {isPending
+            ? Array.from({ length: 5 }, (_, i) => <div key={i} className="h-96 w-56 shrink-0 animate-pulse bg-card" aria-hidden />)
+            : data!.items.map((p) => (
+                <div key={p.id} className="w-44 shrink-0 snap-start sm:w-56">
+                  <ProductCard product={p} />
+                </div>
+              ))}
+        </div>
         {data?.link && (
-          <Link to={data.link} className="text-sm font-semibold text-accent hover:underline">
-            View all
-          </Link>
+          <div className="mt-6 text-center">
+            <Link to={data.link} className="btn-outline min-w-48">See all</Link>
+          </div>
         )}
-      </div>
-      {/* Native horizontal scroll with snap: works with touch, trackpad and Tab focus */}
-      <div className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-3">
-        {isPending
-          ? Array.from({ length: 5 }, (_, i) => <div key={i} className="h-80 w-44 shrink-0 animate-pulse rounded-lg bg-card" aria-hidden />)
-          : data!.items.map((p) => (
-              <div key={p.id} className="w-44 shrink-0 snap-start sm:w-52">
-                <ProductCard product={p} />
-              </div>
-            ))}
       </div>
     </section>
   )

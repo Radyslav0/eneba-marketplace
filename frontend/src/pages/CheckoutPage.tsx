@@ -47,7 +47,7 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       <section aria-labelledby="pay-heading" className="card space-y-5 p-6">
         <h1 id="pay-heading" className="text-2xl font-bold">Payment</h1>
         {o.status === 'failed' ? (

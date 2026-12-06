@@ -33,7 +33,7 @@ export default function CartPage() {
 
   const total = cartTotal(items)
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <section aria-labelledby="cart-heading">
         <h1 id="cart-heading" className="mb-4 text-2xl font-bold">Cart</h1>
         <ul className="space-y-3">

@@ -42,16 +42,16 @@ export default function Header() {
             {signedIn ? (
               <span className="flex items-center gap-2">
                 <UserIcon className="h-6 w-6" />
-                <NavLink to="/orders" className="hover:text-accent">Orders</NavLink>
-                <span aria-hidden className="text-muted">|</span>
+                <NavLink to="/orders" className="hidden hover:text-accent sm:inline">Orders</NavLink>
+                <span aria-hidden className="hidden text-muted sm:inline">|</span>
                 <NavLink to="/account" className="hover:text-accent">Account</NavLink>
               </span>
             ) : (
               <span className="flex items-center gap-2">
                 <UserIcon className="h-6 w-6" />
                 <Link to="/login" className="hover:text-accent">Sign in</Link>
-                <span aria-hidden className="text-muted">|</span>
-                <Link to="/register" className="hover:text-accent">Register</Link>
+                <span aria-hidden className="hidden text-muted sm:inline">|</span>
+                <Link to="/register" className="hidden hover:text-accent sm:inline">Register</Link>
               </span>
             )}
           </nav>
