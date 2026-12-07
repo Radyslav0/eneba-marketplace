@@ -27,7 +27,7 @@ function KeyRow({ code, label }: { code: string; label: string }) {
       <button type="button" className="btn-secondary px-3 py-1 text-sm" onClick={() => setRevealed(!revealed)} aria-label={`${revealed ? 'Hide' : 'Reveal'} ${label}`}>
         {revealed ? 'Hide' : 'Reveal'}
       </button>
-      <button className="btn-secondary px-3 py-1 text-sm" onClick={copy}>
+      <button type="button" className="btn-secondary px-3 py-1 text-sm" onClick={copy} aria-label={`${copied ? 'Copied' : 'Copy'} ${label}`}>
         {copied ? 'Copied ✓' : 'Copy'}
       </button>
       <span role="status" className="sr-only">{copied ? 'Key copied to clipboard' : ''}</span>
