@@ -76,3 +76,52 @@ html {
     display: none;
   }
 }
+
+/*
+ * Mobile drawer motion (MobileMenu). Only transform and opacity animate, so nothing re-lays out.
+ * A transition takes its timing from the state it is heading TO: the [data-open] rules time the
+ * opening (400ms), the base rules the closing (300ms). If the state flips mid-way, the browser starts
+ * the new transition from the current on-screen position, so a quick second tap reverses smoothly.
+ * visibility hides the closed drawer from taps, focus and screen readers: it switches on at the start
+ * of opening and off only after the closing slide has finished (delay = duration).
+ */
+.drawer-backdrop,
+.drawer-panel {
+  --drawer-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  visibility: hidden;
+  transition: opacity 300ms var(--drawer-ease), transform 300ms var(--drawer-ease), visibility 0s linear 300ms;
+}
+.drawer-backdrop {
+  opacity: 0;
+}
+.drawer-panel {
+  transform: translateX(-100%);
+}
+.drawer-backdrop[data-open],
+.drawer-panel[data-open] {
+  visibility: visible;
+  transition: opacity 400ms var(--drawer-ease), transform 400ms var(--drawer-ease), visibility 0s;
+}
+.drawer-backdrop[data-open] {
+  opacity: 1;
+}
+.drawer-panel[data-open] {
+  transform: translateX(0);
+}
+/* Set only while moving (MobileMenu clears it 450ms after the last open/close), so the panel isn't kept on its own GPU layer when idle */
+.drawer-panel[data-animating] {
+  will-change: transform;
+}
+/* Reduced motion: no slide; the panel appears/disappears at once and the backdrop just fades quickly */
+@media (prefers-reduced-motion: reduce) {
+  .drawer-panel,
+  .drawer-panel[data-open] {
+    transition: visibility 0s;
+  }
+  .drawer-backdrop {
+    transition: opacity 120ms linear, visibility 0s linear 120ms;
+  }
+  .drawer-backdrop[data-open] {
+    transition: opacity 120ms linear, visibility 0s;
+  }
+}

@@ -8,10 +8,11 @@ import Logo from './Logo'
  * Mobile drawer (like eneba.com): categories (expandable), shortcut links, the accent button and
  * the language/currency row.
  *
- * Animation: the drawer stays mounted and is toggled with CSS only. Closed = translated off-screen
- * + `invisible`. `visibility` switches at the END of a transition when hiding and at the START when
- * showing, so the 250ms slide plays both ways without unmount timers, and a closed drawer can't be
- * focused or read by screen readers (`inert` makes that explicit). Reduced motion: no transition.
+ * Animation: the drawer stays mounted and `open` is the only state; CSS (.drawer-panel/.drawer-backdrop
+ * in index.css) animates transform + opacity toward it: 400ms open, 300ms close. Because the browser
+ * starts each new transition from the current computed position, tapping again mid-slide reverses
+ * smoothly, and what's on screen always heads toward `open`, so the two can't drift apart.
+ * `will-change` is set in the same render that flips `open` and cleared once the slide is over.
  *
  * Modal behaviour while open: Esc / X / backdrop close it, Tab is trapped, body scroll is locked,
  * and the Header returns focus to the hamburger.
@@ -21,6 +22,23 @@ export default function MobileMenu({ open, links, onClose }: { open: boolean; li
   const [categoriesOpen, setCategoriesOpen] = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
+
+  // will-change only while moving. Set during render when `open` flips, so the layer exists before the
+  // first frame. Cleared by a timer just past the longest slide (400ms) rather than by transitionend,
+  // which may never arrive (e.g. tab hidden mid-slide). A second tap flips `open` again and restarts the
+  // timer, so a reversal keeps the layer for its whole run. Skipped for reduced motion (no slide).
+  const [prevOpen, setPrevOpen] = useState(open)
+  const [animating, setAnimating] = useState(false)
+  if (open !== prevOpen) {
+    setPrevOpen(open)
+    setAnimating(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  }
+
+  useEffect(() => {
+    if (!animating) return
+    const timer = setTimeout(() => setAnimating(false), 450)
+    return () => clearTimeout(timer)
+  }, [animating, open])
 
   useEffect(() => {
     if (!open) return
@@ -46,7 +64,6 @@ export default function MobileMenu({ open, links, onClose }: { open: boolean; li
     }
   }, [open, onClose])
 
-  const motion = 'duration-[250ms] ease-out motion-reduce:transition-none'
   const item = 'flex w-full items-center justify-between py-3.5 text-lg font-medium hover:text-accent'
 
   return (
@@ -55,14 +72,17 @@ export default function MobileMenu({ open, links, onClose }: { open: boolean; li
       <div
         aria-hidden
         onClick={onClose}
-        className={`fixed inset-0 z-50 bg-black/60 transition-[opacity,visibility] ${motion} ${open ? 'visible opacity-100' : 'invisible opacity-0'}`}
+        data-open={open || undefined}
+        className="drawer-backdrop fixed inset-0 z-50 bg-black/60"
       />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label="Menu"
-        className={`fixed inset-y-0 left-0 z-50 flex w-[88%] max-w-sm flex-col overflow-y-auto bg-bg shadow-2xl transition-[transform,visibility] ${motion} ${open ? 'visible translate-x-0' : 'invisible -translate-x-full'}`}
+        data-open={open || undefined}
+        data-animating={animating || undefined}
+        className="drawer-panel fixed inset-y-0 left-0 z-50 flex w-[88%] max-w-sm flex-col overflow-y-auto bg-bg shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-line px-4 py-4">
           <Logo />
