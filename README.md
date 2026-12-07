@@ -224,6 +224,11 @@ of git (`design-ref/` is ignored).
 `…/{slug}.svg?v=<hash>`, where the hash covers the renderer version (`CoverVersion::RENDERER`) and the photo's bytes:
 a changed cover gets a new URL and is fetched fresh, while unchanged covers stay cached.
 
+**Wishlist: localStorage for guests, server for accounts.** Guests can save products without signing up (IDs
+only, so prices are always loaded fresh). On sign-in the list is merged into the account with one
+`POST /api/me/wishlist/merge` and the local copy is cleared. Endpoints take a product ID, never a wishlist ID, and
+every query filters by the signed-in user, so another user's list can't be addressed at all.
+
 **Seed on boot, idempotent.** The container entrypoint runs migrations and `app:seed`, which does nothing if the
 catalog exists. A fresh Neon database becomes a working shop on first deploy without manual steps.
 
@@ -296,7 +301,7 @@ All JSON, under `/api`. Prices in integer cents.
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | GET | `/health` | | DB + pg_trgm check |
-| GET | `/products?q=&platform=a,b&region=&type=&minPrice=&maxPrice=&sort=&page=` | | Listing/search + facet counts |
+| GET | `/products?q=&ids=&platform=a,b&region=&type=&minPrice=&maxPrice=&sort=&page=` | | Listing/search + facet counts (`ids` loads a guest wishlist) |
 | GET | `/products/{slug}` | | Product with all offers |
 | GET | `/filters` | | Filter options |
 | GET | `/search/suggest?q=` | | Autocomplete (6 results) |
@@ -308,6 +313,9 @@ All JSON, under `/api`. Prices in integer cents.
 | POST | `/me/verification-email` | JWT | Send a new verification link |
 | GET | `/me/inbox` | JWT | Demo inbox (the user's demo emails) |
 | GET / DELETE | `/me` (DELETE needs `{password}`) | JWT | Profile / delete account (cascades orders + keys) |
+| GET | `/me/wishlist` | JWT | Wishlist as product cards, newest first |
+| PUT / DELETE | `/me/wishlist/{productId}` | JWT | Add (idempotent, max 48) / remove (404 if not on your list) |
+| POST | `/me/wishlist/merge` `{productIds}` | JWT | Merge the guest list after sign-in |
 | GET / POST | `/orders` `{items:[{offerId, quantity}]}` | JWT | Order history / create pending order |
 | GET | `/orders/{id}` | JWT | Order detail with keys (owner only, else 404) |
 | POST | `/orders/{id}/pay` `{cardNumber, expiry, cvc}` | JWT | Simulated payment (verified email, rate limited) |
@@ -324,16 +332,19 @@ comparison, sign-up/sign-in/account deletion, Eneba-like styling.
 
 **Cut, and why:**
 - **GraphQL:** time; REST was lower risk for one evening (see above).
-- **Automated tests:** partial. PHPUnit covers the password policy, card validation and `OrderService::pay()`
-  against real Postgres; the rest was verified with scripted `curl` runs and a manual browser checklist. Next:
-  API functional tests (auth, IDOR) and Playwright for the purchase flow.
+- **Automated tests:** partial. PHPUnit covers the password policy, card validation, `OrderService::pay()`
+  against real Postgres, and the wishlist API over HTTP (auth, cross-user isolation, merge, cap); the rest was
+  verified with scripted `curl` runs and a manual browser checklist. Next: functional tests for auth and orders,
+  and Playwright for the purchase flow.
 - **Real payment provider** (e.g. Stripe test mode): adds webhooks and async states; a simulator showed the
   same flow (validate → reserve → charge → fulfil) without external setup.
-- **Refund flow, wishlists, reviews, seller dashboard, admin panel:** not core to the assignment.
+- **Refund flow, reviews, seller dashboard, admin panel:** not core to the assignment.
+- **Wishlist price-drop alerts:** the wishlist page shows the sign-in hint, but no alerts are sent. They would need
+  a scheduled job comparing each saved product's lowest price with the price when it was saved, plus a real mailer.
 - **Stock reservation at order creation:** stock is checked when the order is created and enforced at
   payment. Reserving with expiry would need a scheduled job.
 - **Multiple currencies/languages:** EUR and English only.
-- **Refresh tokens, rate limiting on login, email verification:** standard production hardening, not needed for the demo.
+- **Refresh tokens:** described under [Security](#security) as the production approach; the demo uses 2-hour access tokens.
 
 ## Known limitations
 
