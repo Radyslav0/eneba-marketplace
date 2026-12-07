@@ -434,7 +434,7 @@ comparison, sign-up/sign-in/account deletion, Eneba-like styling.
 **Workflow.** I used Claude Code (Claude Opus) as a pair programmer, milestone by milestone: a short plan I
 reviewed and adjusted, a deployable skeleton, then features in separate commits, styling and this README. The
 full conversation is exported in [`/ai-logs`](ai-logs); [`ai-logs/README.md`](ai-logs/README.md) explains which
-files to read (`session-04-final.md` and `session-08-final.md` together are the complete log).
+files to read (`session-04-final.md` and `session-09-final.md` together are the complete log).
 
 **My decisions and input:**
 - The stack and hosting: Symfony + React/TypeScript to match Eneba's own stack, Neon PostgreSQL for `pg_trgm`

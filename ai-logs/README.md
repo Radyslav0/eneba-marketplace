@@ -14,7 +14,7 @@ That happened once, so the complete record is two files:
 | Read | Covers |
 |---|---|
 | [`session-04-final.md`](session-04-final.md) | From the first prompt (the assignment spec) to the first mobile-UI request: plan, deploy, all features, styling, cover photos, cache-busting, security review and fixes, README. |
-| [`session-08-final.md`](session-08-final.md) | From that mobile-UI request to the end: mobile header and drawer, wishlist, drawer animation, interview walkthrough, display currencies, currency-aware price filter. |
+| [`session-09-final.md`](session-09-final.md) | From that mobile-UI request to the end: mobile header and drawer, wishlist, drawer animation, interview walkthrough, display currencies, currency-aware price filter, sign-up UX (password toggle, confirm password, "Check your inbox" step), accessible labels for toggle and copy buttons. |
 
 The two overlap on the first mobile-UI task.
 
@@ -22,8 +22,8 @@ The two overlap on the first mobile-UI task.
 
 - [`session-00-setup.md`](session-00-setup.md): a separate, earlier session that set up the Windows dev
   environment (Git, PHP, Composer, Node, Docker).
-- `session-01` to `session-03`, and `session-05` to `session-07`: intermediate snapshots of the same two parts,
-  kept for history. Everything in them is also in `session-04-final.md` or `session-08-final.md`.
+- `session-01` to `session-03`, and `session-05` to `session-08`: intermediate snapshots of the same two parts,
+  kept for history. Everything in them is also in `session-04-final.md` or `session-09-final.md`.
 
 ## What the exports contain
 
