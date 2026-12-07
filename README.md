@@ -68,7 +68,7 @@ PostgreSQL on Neon (pg_trgm extension, GIN trigram index on product.name)
   src/components   Header/SearchBox, ProductCard, FilterSection, Footer, home blocks…
   src/store        Zustand: cart (persisted), auth (persisted JWT)
   src/lib          API client, money formatting
-/ai-logs      Exported Claude Code sessions (the full AI-assisted development log)
+/ai-logs      Exported Claude Code sessions (AI-assisted development log; see ai-logs/README.md)
 render.yaml   Render blueprint · docker-compose.yml   local Postgres + prod-image testing
 ```
 
@@ -415,7 +415,8 @@ comparison, sign-up/sign-in/account deletion, Eneba-like styling.
 
 **Workflow.** I used Claude Code (Claude Opus) as a pair programmer, milestone by milestone: a short plan I
 reviewed and adjusted, a deployable skeleton, then features in separate commits, styling and this README. The
-full conversation is exported in [`/ai-logs`](ai-logs).
+full conversation is exported in [`/ai-logs`](ai-logs); [`ai-logs/README.md`](ai-logs/README.md) explains which
+files to read (`session-04-final.md` and `session-08-final.md` together are the complete log).
 
 **My decisions and input:**
 - The stack and hosting: Symfony + React/TypeScript to match Eneba's own stack, Neon PostgreSQL for `pg_trgm`
@@ -425,7 +426,7 @@ full conversation is exported in [`/ai-logs`](ai-logs).
 - Design direction: I gave it real Eneba screenshots (kept out of git) and a detailed spec to match.
 - Bugs I found while testing: opening another user's order showed a misleading "server waking up" message
   (now a proper 404 state), and browsers kept showing old covers after the photo update (now cache-busted URLs).
-- A friend peer-reviewed the live site and I passed his findings to Claude: password policy, email verification,
+- A friend peer-reviewed the live site and I passed their findings to Claude: password policy, email verification,
   card expiry validation, a full security review (fixes listed under [Security](#security)) and the mobile layout
   (header, menu drawer, homepage).
 
