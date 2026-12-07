@@ -53,3 +53,50 @@ export function formatMoney(eurCents: number, currency: string, rates?: Rates | 
   if (currency === 'EUR' || !rates || !rate) return formatMinor(eurCents, 'EUR')
   return formatMinor(convertCents(eurCents, rate, rates.scale, minorDigits(currency)), currency)
 }
+
+/**
+ * Typed amount -> minor units, exactly (string digits, no float). Accepts "16", "16.6", "16,62".
+ * Digits beyond the currency's precision are rounded down for 'floor' (a "From" bound) and up for
+ * 'ceil' (a "To" bound), so the bound never gets narrower than what was typed. Empty/invalid -> undefined.
+ */
+export function parseAmount(value: string, digits: number, mode: 'floor' | 'ceil'): number | undefined {
+  const m = value.trim().replace(',', '.').match(/^(\d{0,9})(?:\.(\d*))?$/)
+  if (!m || (m[1] === '' && !m[2])) return undefined
+  const fraction = m[2] ?? ''
+  const minor = Number(m[1] || 0) * 10 ** digits + Number(fraction.slice(0, digits).padEnd(digits, '0') || 0)
+  return mode === 'ceil' && /[1-9]/.test(fraction.slice(digits)) ? minor + 1 : minor
+}
+
+/** Minor units -> input text: (1662, 2) -> "16.62", (1000, 2) -> "10" */
+export function minorToInput(minor: number, digits: number): string {
+  const unit = 10 ** digits
+  const whole = Math.floor(minor / unit)
+  const fraction = minor % unit
+  return fraction === 0 ? String(whole) : `${whole}.${String(fraction).padStart(digits, '0')}`
+}
+
+/*
+ * Price filter bounds: display amount -> EUR cents, so the backend can keep filtering in EUR.
+ * They invert convertCents exactly. A price shows as  D = floor((cents × step + den/2) / den)
+ * with step = rate × 10^digits and den = 100 × scale, so:
+ *   shown >= D  <=>  cents × step >= D × den − den/2
+ *   shown <= D  <=>  cents × step <  (D + 1) × den − den/2
+ * The bounds are therefore the widest EUR range that matches what the shopper sees, including a
+ * product shown as exactly D.
+ */
+
+/** Lowest EUR cents whose displayed price is >= `minor` ("From", rounds down in effect) */
+export function minEurCents(minor: number, rateMicros: number, scale: number, digits: number): number {
+  const den = 100n * BigInt(scale)
+  const step = BigInt(rateMicros) * 10n ** BigInt(digits)
+  const threshold = BigInt(minor) * den - den / 2n
+  return threshold <= 0n ? 0 : Number((threshold + step - 1n) / step) // ceil
+}
+
+/** Highest EUR cents whose displayed price is <= `minor` ("To", rounds up in effect) */
+export function maxEurCents(minor: number, rateMicros: number, scale: number, digits: number): number {
+  const den = 100n * BigInt(scale)
+  const step = BigInt(rateMicros) * 10n ** BigInt(digits)
+  const limit = (BigInt(minor) + 1n) * den - den / 2n // shown <= minor  <=>  cents × step < limit
+  return Number((limit - 1n) / step)
+}

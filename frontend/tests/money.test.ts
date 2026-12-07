@@ -1,7 +1,7 @@
 // Run with `npm test` (Node's built-in test runner; Node 22.6+ strips the TypeScript types).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { convertCents, formatMinor, formatMoney, minorDigits, type Rates } from '../src/lib/money.ts'
+import { convertCents, formatMinor, formatMoney, maxEurCents, minEurCents, minorDigits, minorToInput, parseAmount, type Rates } from '../src/lib/money.ts'
 
 const SCALE = 1_000_000
 const rates: Rates = { base: 'EUR', scale: SCALE, date: '2026-12-04', source: 'ecb', rates: { EUR: SCALE, USD: 1_082_300, GBP: 845_630, PLN: 4_267_500 } }
@@ -49,4 +49,55 @@ test('formats per currency', () => {
 test('falls back to EUR when the rate is missing', () => {
   assert.equal(formatMoney(1999, 'USD', null), '€19.99')
   assert.equal(formatMoney(1999, 'USD', { ...rates, source: 'none', rates: { EUR: SCALE } }), '€19.99')
+})
+
+// --- Price filter: display-currency input <-> EUR cents ---
+
+const USD = 1_082_300
+const shown = (cents: number, rate: number) => convertCents(cents, rate, SCALE, 2)
+
+test('parses typed amounts exactly, rounding extra digits outward', () => {
+  assert.equal(parseAmount('16.62', 2, 'floor'), 1662)
+  assert.equal(parseAmount('16,6', 2, 'floor'), 1660)
+  assert.equal(parseAmount(' 16 ', 2, 'ceil'), 1600)
+  assert.equal(parseAmount('.5', 2, 'floor'), 50)
+  assert.equal(parseAmount('16.629', 2, 'floor'), 1662) // From: down
+  assert.equal(parseAmount('16.621', 2, 'ceil'), 1663) // To: up
+  assert.equal(parseAmount('16.620', 2, 'ceil'), 1662) // trailing zeros don't round up
+  assert.equal(parseAmount('3247.9', 0, 'ceil'), 3248) // JPY
+  for (const bad of ['', ' ', '.', '-5', '1e3', 'abc', '1.2.3']) assert.equal(parseAmount(bad, 2, 'floor'), undefined, bad)
+})
+
+test('formats minor units for the inputs', () => {
+  assert.equal(minorToInput(1662, 2), '16.62')
+  assert.equal(minorToInput(1605, 2), '16.05')
+  assert.equal(minorToInput(1000, 2), '10')
+  assert.equal(minorToInput(3247, 0), '3247')
+})
+
+test('a product shown as exactly $16.62 is inside "From $16.62" and "To $16.62"', () => {
+  const cents = 1536 // €15.36 × 1.0823 = 16.6241 -> $16.62
+  assert.equal(shown(cents, USD), 1662)
+  assert.ok(minEurCents(1662, USD, SCALE, 2) <= cents)
+  assert.ok(maxEurCents(1662, USD, SCALE, 2) >= cents)
+})
+
+test('filter bounds match the displayed price exactly (exhaustive, several rates)', () => {
+  for (const rate of [USD, 845_630, 4_267_500, 1_000_000, 162_410_000]) {
+    const digits = rate === 162_410_000 ? 0 : 2
+    for (const bound of [0, 1, 99, 1662, 1663, 2500, 9999]) {
+      const lo = minEurCents(bound, rate, SCALE, digits)
+      const hi = maxEurCents(bound, rate, SCALE, digits)
+      for (let cents = 0; cents <= 12_000; cents++) {
+        const s = convertCents(cents, rate, SCALE, digits)
+        assert.equal(cents >= lo, s >= bound, `rate ${rate} From ${bound}: €${cents / 100} shown ${s}`)
+        assert.equal(cents <= hi, s <= bound, `rate ${rate} To ${bound}: €${cents / 100} shown ${s}`)
+      }
+    }
+  }
+})
+
+test('EUR bounds are the identity', () => {
+  assert.equal(minEurCents(1662, SCALE, SCALE, 2), 1662)
+  assert.equal(maxEurCents(1662, SCALE, SCALE, 2), 1662)
 })

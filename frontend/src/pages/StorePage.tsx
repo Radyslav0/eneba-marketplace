@@ -7,7 +7,7 @@ import Pagination from '../components/Pagination'
 import ProductCard from '../components/ProductCard'
 import { ErrorState, Loading } from '../components/Status'
 import { api } from '../lib/api'
-import { eurosToCents, formatPrice } from '../lib/format'
+import { useMoney } from '../lib/useMoney'
 import type { FilterOptions, ProductPage } from '../types'
 
 const SORT_LABELS: Record<string, string> = {
@@ -29,14 +29,15 @@ const COUNTRIES = [
   { code: 'CA', name: 'Canada', regions: ['global', 'north-america'] },
 ]
 
-const TAGS = [
+const TAGS: { label: string | ((money: (cents: number) => string) => string); to: string }[] = [
   { label: 'Steam games', to: '/store?platform=steam&type=game' },
   { label: 'PlayStation games', to: '/store?platform=playstation&type=game' },
   { label: 'Xbox games', to: '/store?platform=xbox&type=game' },
   { label: 'Nintendo games', to: '/store?platform=nintendo&type=game' },
   { label: 'Gift cards', to: '/store?type=gift_card' },
   { label: 'Software', to: '/store?type=software' },
-  { label: 'Games under €10', to: '/store?type=game&maxPrice=1000' },
+  // The link filters in EUR cents (canonical URL); the label shows that amount in the display currency
+  { label: (money) => `Games under ${money(1000)}`, to: '/store?type=game&maxPrice=1000' },
   { label: 'Biggest discounts', to: '/store?sort=discount' },
   { label: 'New releases', to: '/store?sort=newest' },
   { label: 'Global keys', to: '/store?region=global' },
@@ -47,6 +48,7 @@ type ListKey = 'platform' | 'region' | 'type'
 /** The URL is the single source of truth for filters: shareable, back-button friendly. */
 export default function StorePage() {
   const [params, setParams] = useSearchParams()
+  const { currency, format: money, toInput, fromInputMin, fromInputMax } = useMoney()
   const [filtersOpen, setFiltersOpen] = useState(false) // mobile only: sidebar hidden behind a toggle
   const q = params.get('q') ?? ''
   const list = (key: ListKey) => params.get(key)?.split(',').filter(Boolean) ?? []
@@ -82,12 +84,13 @@ export default function StorePage() {
   const onPriceSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
+    // Typed in the display currency, stored in the URL as EUR cents (the backend filters in EUR)
     update({
-      minPrice: eurosToCents(String(data.get('min')))?.toString(),
-      maxPrice: eurosToCents(String(data.get('max')))?.toString(),
+      minPrice: fromInputMin(String(data.get('min')))?.toString(),
+      maxPrice: fromInputMax(String(data.get('max')))?.toString(),
     })
   }
-  const centsToInput = (v: string | null) => (v ? String(Number(v) / 100) : '')
+  const centsToInput = (v: string | null) => (v ? toInput(Number(v)) : '')
   const minP = params.get('minPrice')
   const maxP = params.get('maxPrice')
 
@@ -109,11 +112,11 @@ export default function StorePage() {
           {filtersOpen ? 'Hide filters' : 'All filters'}
         </button>
         <aside id="filter-sidebar" aria-label="Filters" className={`h-fit flex-col gap-1 md:flex ${filtersOpen ? 'flex' : 'hidden'}`}>
-          <FilterSection title="Price range (EUR)">
-            <form onSubmit={onPriceSubmit} key={`${minP}-${maxP}`} className="flex items-center gap-3">
-              <input name="min" aria-label="Minimum price in euros" inputMode="decimal" placeholder="From" className="input bg-nav" defaultValue={centsToInput(minP)} onBlur={(e) => e.currentTarget.form?.requestSubmit()} />
+          <FilterSection title={`Price range (${currency})`}>
+            <form onSubmit={onPriceSubmit} key={`${minP}-${maxP}-${currency}`} className="flex items-center gap-3">
+              <input name="min" aria-label={`Minimum price in ${currency}`} inputMode="decimal" placeholder="From" className="input bg-nav" defaultValue={centsToInput(minP)} onBlur={(e) => e.currentTarget.form?.requestSubmit()} />
               <span aria-hidden>–</span>
-              <input name="max" aria-label="Maximum price in euros" inputMode="decimal" placeholder="To" className="input bg-nav" defaultValue={centsToInput(maxP)} onBlur={(e) => e.currentTarget.form?.requestSubmit()} />
+              <input name="max" aria-label={`Maximum price in ${currency}`} inputMode="decimal" placeholder="To" className="input bg-nav" defaultValue={centsToInput(maxP)} onBlur={(e) => e.currentTarget.form?.requestSubmit()} />
               <button className="sr-only">Apply price</button>
             </form>
           </FilterSection>
@@ -150,7 +153,7 @@ export default function StorePage() {
             ))}
             {(minP || maxP) && (
               <button onClick={() => update({ minPrice: undefined, maxPrice: undefined })} className="flex items-center gap-2 rounded-full bg-card px-4 py-2 font-semibold hover:bg-nav" aria-label="Remove price filter">
-                Price: {minP ? formatPrice(Number(minP)) : '€0'} – {maxP ? formatPrice(Number(maxP)) : 'any'} <CloseIcon className="h-5 w-5" />
+                Price: {money(minP ? Number(minP) : 0)} – {maxP ? money(Number(maxP)) : 'any'} <CloseIcon className="h-5 w-5" />
               </button>
             )}
             {hasFilters && (
@@ -190,8 +193,8 @@ export default function StorePage() {
         <h2 className="font-semibold">You might also like:</h2>
         <ul className="flex flex-wrap gap-2">
           {TAGS.map((t) => (
-            <li key={t.label}>
-              <Link to={t.to} className="block rounded-full bg-nav px-3 py-1 text-sm text-muted hover:text-white">{t.label}</Link>
+            <li key={t.to}>
+              <Link to={t.to} className="block rounded-full bg-nav px-3 py-1 text-sm text-muted hover:text-white">{typeof t.label === 'function' ? t.label(money) : t.label}</Link>
             </li>
           ))}
         </ul>
@@ -199,7 +202,7 @@ export default function StorePage() {
         <p>Games, gift cards and software keys from verified sellers, compared side by side so you always see the lowest price first. Keys are delivered instantly after payment.</p>
         <h3 className="pt-2 text-lg font-bold">Games</h3>
         <p>
-          From big releases to indie gems: browse <Link to="/store?type=game&maxPrice=1000" className="text-accent hover:underline">games under €10</Link>, explore{' '}
+          From big releases to indie gems: browse <Link to="/store?type=game&maxPrice=1000" className="text-accent hover:underline">games under {money(1000)}</Link>, explore{' '}
           <Link to="/store?platform=xbox&type=game" className="text-accent hover:underline">Xbox games</Link> and{' '}
           <Link to="/store?platform=playstation&type=game" className="text-accent hover:underline">PlayStation games</Link>, or find something for the whole family among{' '}
           <Link to="/store?platform=nintendo" className="text-accent hover:underline">Nintendo titles</Link>.

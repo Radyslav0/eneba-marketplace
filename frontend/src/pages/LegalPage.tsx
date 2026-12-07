@@ -30,7 +30,7 @@ export function TermsPage() {
         <li>You can delete your account at any time from <Link to="/account" className="link">My account</Link>.</li>
       </ul>
       <h2>3. Prices and payment</h2>
-      <p>Prices are shown in EUR and include VAT. The total shown on the payment page is the final amount: there are no hidden fees. The price is fixed when your order is created.</p>
+      <p>Prices include VAT and are charged in EUR. If you choose another display currency, those amounts are approximate (ECB daily reference rate) and the EUR amount is shown before you pay. The total shown on the payment page is the final amount: there are no hidden fees. The price is fixed when your order is created.</p>
       <h2>4. Delivery</h2>
       <p>Keys are delivered instantly to your order page after successful payment. Check the region and platform before buying: region-locked keys only work in the stated region.</p>
       <h2>5. Refunds</h2>

@@ -4,9 +4,11 @@ import OrderStatusBadge from '../components/OrderStatusBadge'
 import { ErrorState, Loading } from '../components/Status'
 import { api } from '../lib/api'
 import { formatPrice } from '../lib/format'
+import { useMoney } from '../lib/useMoney'
 import type { Order } from '../types'
 
 export default function OrdersPage() {
+  const { converted, currency } = useMoney()
   const { data, isPending, error } = useQuery({ queryKey: ['orders'], queryFn: () => api<{ items: Order[] }>('/api/orders') })
 
   if (isPending) return <Loading />
@@ -15,6 +17,7 @@ export default function OrdersPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <h1 className="text-2xl font-bold">My orders</h1>
+      {converted && <p className="text-sm text-muted">Totals are what you were charged, in EUR (prices elsewhere are shown in {currency}).</p>}
       {data.items.length === 0 ? (
         <p className="card p-6 text-muted">
           No orders yet. <Link to="/store" className="text-accent underline">Find something you like</Link>
