@@ -103,9 +103,13 @@ npm run dev                                   # http://localhost:5173 (VITE_API_
 (On Windows, `bin/console lexik:jwt:generate-keypair` may fail if PHP can't find `openssl.cnf`; the `openssl`
 commands above, e.g. from Git Bash, avoid that.)
 
-**Run the tests:** `cd backend && vendor/bin/phpunit` (needs the docker compose Postgres; the
-`OrderService::pay()` tests create and migrate an `app_test` database on first run). 39 tests: password
-policy, card validation, and `pay()` (success, idempotency, decline rollback, sold out, invalid card, unverified email).
+**Run the tests:**
+- Backend: `cd backend && vendor/bin/phpunit` (needs the docker compose Postgres; the integration tests create and
+  migrate an `app_test` database on first run). 59 tests: password policy, card validation, `OrderService::pay()`
+  (success, idempotency, decline rollback, sold out, expiry, unverified email), the wishlist API over HTTP, and
+  exchange rates (ECB parsing, cache, fallback to stored rates).
+- Frontend: `cd frontend && npm test` (Node's built-in test runner, no extra dependency): currency conversion and
+  rounding.
 
 **Test the production image locally:** `docker compose up --build` runs the same Dockerfile Render uses on
 http://localhost:8080 (migrations and seed run on start). Build the frontend with `VITE_API_URL=http://localhost:8080`.
@@ -224,6 +228,19 @@ of git (`design-ref/` is ignored).
 `…/{slug}.svg?v=<hash>`, where the hash covers the renderer version (`CoverVersion::RENDERER`) and the photo's bytes:
 a changed cover gets a new URL and is fetched fresh, while unchanged covers stay cached.
 
+**Display currencies: shown converted, always charged in EUR.** Prices are stored and charged in EUR cents. A
+currency switch (EUR, USD, GBP, PLN; remembered in localStorage) only changes what is shown.
+- *Rates:* the backend reads the ECB's daily euro reference rates (free, no key) server-side, so the frontend CSP
+  stays limited to our own API. They are cached for 24 h, and every successful fetch is saved to an `exchange_rate`
+  table. If the feed is down or malformed, the last stored rates are used (re-tried after an hour); if nothing was
+  ever stored, prices stay in EUR rather than being shown in a wrong currency. `GET /api/rates` returns
+  `{source: "ecb" | "stored" | "none", date, rates}`.
+- *No floats:* rates are integers (`1.0823` -> `1082300`, parsed digit by digit), and the frontend converts with
+  BigInt: `cents × rate × 10^digits / (100 × 1,000,000)`, rounded half-up to the currency's own minor unit (from
+  `Intl`, so a 0-decimal currency like JPY would also round correctly). Formatting uses `Intl.NumberFormat`.
+- *Honest totals:* checkout, order and order history pages show the real EUR amount, with "You'll be charged
+  €X (≈ $Y)" next to the Pay button. The product page adds "Charged in EUR: €X" under a converted price.
+
 **Wishlist: localStorage for guests, server for accounts.** Guests can save products without signing up (IDs
 only, so prices are always loaded fresh). On sign-in the list is merged into the account with one
 `POST /api/me/wishlist/merge` and the local copy is cleared. Endpoints take a product ID, never a wishlist ID, and
@@ -304,6 +321,7 @@ All JSON, under `/api`. Prices in integer cents.
 | GET | `/products?q=&ids=&platform=a,b&region=&type=&minPrice=&maxPrice=&sort=&page=` | | Listing/search + facet counts (`ids` loads a guest wishlist) |
 | GET | `/products/{slug}` | | Product with all offers |
 | GET | `/filters` | | Filter options |
+| GET | `/rates` | | ECB reference rates for display currencies (cached 24 h, falls back to stored rates) |
 | GET | `/search/suggest?q=` | | Autocomplete (6 results) |
 | GET | `/home/layout`, `/home/banner`, `/home/bestsellers`, `/home/deals` | | Homepage blocks |
 | GET | `/images/products/{slug}.svg`, `/images/banners/{name}.svg` | | Generated placeholder art |
@@ -343,7 +361,8 @@ comparison, sign-up/sign-in/account deletion, Eneba-like styling.
   a scheduled job comparing each saved product's lowest price with the price when it was saved, plus a real mailer.
 - **Stock reservation at order creation:** stock is checked when the order is created and enforced at
   payment. Reserving with expiry would need a scheduled job.
-- **Multiple currencies/languages:** EUR and English only.
+- **Multiple languages, and charging in other currencies:** English only; prices can be *shown* in USD/GBP/PLN, but
+  every charge is in EUR (see "Display currencies" above).
 - **Refresh tokens:** described under [Security](#security) as the production approach; the demo uses 2-hour access tokens.
 
 ## Known limitations
@@ -362,6 +381,8 @@ comparison, sign-up/sign-in/account deletion, Eneba-like styling.
 - Generated SVG covers use system fonts (SVG loaded via `<img>` can't load web fonts), so they look slightly
   different across OSes.
 - `app:seed --reset` truncates orders too; it is for local development only.
+- **Display currencies are approximate**: ECB rates are published once per working day (so weekend prices use
+  Friday's rate) and are reference rates, not what a card issuer would apply. The store's price filter stays in EUR.
 
 ## Compliance checklist
 
