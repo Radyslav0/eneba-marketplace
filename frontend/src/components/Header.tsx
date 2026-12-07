@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router'
 import { useAuth } from '../store/auth'
 import { cartCount, useCart } from '../store/cart'
 import CategoriesMenu from './CategoriesMenu'
+import CurrencySelect from './CurrencySelect'
 import { useWishlist } from '../lib/useWishlist'
 import { CartIcon, CloseIcon, HeartIcon, MenuIcon, SearchIcon, UserIcon } from './Icons'
 import Logo from './Logo'
@@ -10,14 +11,15 @@ import MobileMenu from './MobileMenu'
 import SearchBox from './SearchBox'
 
 /** Secondary nav: category shortcuts are plain store URLs, so they're shareable and use the same filters */
-const CATEGORY_LINKS = [
+const CATEGORY_LINKS: { to: string; label: string; wide?: boolean }[] = [
   { to: '/store?sort=price_asc&type=game', label: 'Cheap games' },
   { to: '/store?type=software', label: 'Software' },
   { to: '/store?type=gift_card', label: 'Gift cards' },
-  { to: '/store?platform=steam', label: 'Steam' },
-  { to: '/store?platform=playstation', label: 'PlayStation' },
-  { to: '/store?platform=xbox', label: 'Xbox' },
-  { to: '/store?platform=nintendo', label: 'Nintendo' },
+  // wide: only in the desktop bar from xl (1280px) up (they are also in the Categories menu)
+  { to: '/store?platform=steam', label: 'Steam', wide: true },
+  { to: '/store?platform=playstation', label: 'PlayStation', wide: true },
+  { to: '/store?platform=xbox', label: 'Xbox', wide: true },
+  { to: '/store?platform=nintendo', label: 'Nintendo', wide: true },
 ]
 
 /**
@@ -122,9 +124,10 @@ export default function Header() {
         <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-2.5 text-[15px] font-medium whitespace-nowrap">
           <CategoriesMenu />
           {CATEGORY_LINKS.map((l) => (
-            <Link key={l.to} to={l.to} className="hover:text-accent">{l.label}</Link>
+            <Link key={l.to} to={l.to} className={`hover:text-accent ${l.wide ? 'hidden xl:inline' : ''}`}>{l.label}</Link>
           ))}
-          <Link to="/store?sort=discount" className="ml-auto rounded-sm border border-white/30 bg-hot px-4 py-1.5 font-bold hover:brightness-110">
+          <CurrencySelect compact className="ml-auto text-sm" />
+          <Link to="/store?sort=discount" className="rounded-sm border border-white/30 bg-hot px-4 py-1.5 font-bold hover:brightness-110">
             Hot deals
           </Link>
         </div>

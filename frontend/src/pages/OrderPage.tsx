@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import OrderStatusBadge from '../components/OrderStatusBadge'
+import ChargeNote from '../components/ChargeNote'
 import PriceSummary from '../components/PriceSummary'
 import { ErrorState, Loading } from '../components/Status'
 import { api } from '../lib/api'
@@ -90,6 +91,7 @@ export default function OrderPage() {
 
       <div className="card ml-auto max-w-sm p-5">
         <PriceSummary subtotalCents={order.subtotalCents} feesCents={order.feesCents} totalCents={order.totalCents} />
+        {order.status === 'paid' && <ChargeNote totalCents={order.totalCents} past />}
       </div>
     </div>
   )

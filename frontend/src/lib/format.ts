@@ -1,8 +1,7 @@
-const eur = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' })
+import { formatMoney } from './money'
 
-/** 1999 -> "€19.99". All money in the app is integer cents; only formatting converts. */
-export const formatPrice = (cents: number) => eur.format(cents / 100)
-
+/** 1999 -> "€19.99". The real (charged) amount. For display-currency prices use useMoney().format. */
+export const formatPrice = (cents: number) => formatMoney(cents, 'EUR')
 /** "12.5" (user input in euros) -> 1250, or undefined if empty/invalid */
 export function eurosToCents(value: string): number | undefined {
   const n = Number(value.replace(',', '.'))

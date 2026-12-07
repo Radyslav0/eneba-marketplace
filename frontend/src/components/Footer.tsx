@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { GlobeIcon } from './Icons'
+import CurrencySelect from './CurrencySelect'
 
 export const COMPANY = 'PixelKey Demo Ltd.'
 const ADDRESS = 'Demo g. 1, LT-01001 Vilnius, Lithuania (fictional)'
@@ -61,9 +61,7 @@ export default function Footer() {
             </p>
             <p role="status" className="mt-1 text-accent">{subscribed && 'Thanks! This is a demo, so no emails are sent and your address is not stored.'}</p>
           </form>
-          <p className="flex items-center gap-2 border border-white px-3 py-2 font-bold">
-            <GlobeIcon className="h-4 w-4" /> English <span aria-hidden>|</span> EUR
-          </p>
+          <CurrencySelect className="border border-white px-3 py-2 font-bold" />
         </div>
 
         <div className="mx-auto max-w-7xl space-y-1 px-4 pb-8 text-muted">

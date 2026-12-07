@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { api, assetUrl } from '../lib/api'
 import { CloseIcon, SearchIcon } from './Icons'
-import { formatPrice } from '../lib/format'
+import { useMoney } from '../lib/useMoney'
 import type { ProductSummary } from '../types'
 
 type Suggest = { query: string; items: ProductSummary[]; total: number }
@@ -24,6 +24,7 @@ function useDebounced<T>(value: T, ms: number) {
  */
 export default function SearchBox({ placeholder = 'Search for games, gift cards and more', autoFocus = false }: { placeholder?: string; autoFocus?: boolean }) {
   const navigate = useNavigate()
+  const money = useMoney().format
   const location = useLocation()
   const [params] = useSearchParams()
   const urlQ = location.pathname === '/store' ? (params.get('q') ?? '') : ''
@@ -151,7 +152,7 @@ export default function SearchBox({ placeholder = 'Search for games, gift cards 
                   {p.platform.name} · {p.region.name}
                 </p>
               </div>
-              <span className="text-sm font-bold">{p.minPriceCents !== null ? formatPrice(p.minPriceCents) : 'Out of stock'}</span>
+              <span className="text-sm font-bold">{p.minPriceCents !== null ? money(p.minPriceCents) : 'Out of stock'}</span>
             </li>
           ))}
           {items.length === 0 && !isFetching && debounced === text.trim() && (

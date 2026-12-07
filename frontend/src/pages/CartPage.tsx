@@ -4,12 +4,14 @@ import PriceSummary from '../components/PriceSummary'
 import VerifyEmailNotice from '../components/VerifyEmailNotice'
 import { useMe } from '../lib/useMe'
 import { ApiError, api, assetUrl } from '../lib/api'
-import { formatPrice } from '../lib/format'
+import ChargeNote from '../components/ChargeNote'
+import { useMoney } from '../lib/useMoney'
 import { useAuth } from '../store/auth'
 import { MAX_QTY_PER_ITEM, cartTotal, useCart } from '../store/cart'
 import type { Order } from '../types'
 
 export default function CartPage() {
+  const money = useMoney().format
   const { items, setQuantity, remove } = useCart()
   const signedIn = useAuth((s) => !!s.token)
   const navigate = useNavigate()
@@ -65,7 +67,7 @@ export default function CartPage() {
                   ))}
                 </select>
               </label>
-              <p className="w-24 text-right font-bold">{formatPrice(item.unitPriceCents * item.quantity)}</p>
+              <p className="w-24 text-right font-bold">{money(item.unitPriceCents * item.quantity)}</p>
               <button className="text-sm text-muted underline hover:text-danger" onClick={() => remove(item.offerId)} aria-label={`Remove ${item.productName} from cart`}>
                 Remove
               </button>
@@ -76,7 +78,8 @@ export default function CartPage() {
 
       <aside aria-label="Order summary" className="card h-fit space-y-4 p-5">
         <h2 className="text-lg font-bold">Summary</h2>
-        <PriceSummary subtotalCents={total} feesCents={0} totalCents={total} note="Prices are confirmed on the next step before you pay." />
+        <PriceSummary subtotalCents={total} feesCents={0} totalCents={total} note="Prices are confirmed on the next step before you pay." format={money} />
+        <ChargeNote totalCents={total} />
         {checkout.error && !itemProblems && !unverified && <p role="alert" className="text-sm text-danger">{checkout.error.message}</p>}
         {checkout.error && itemProblems && <p role="alert" className="text-sm text-danger">{checkout.error.message} Adjust the items marked above.</p>}
         {signedIn && unverified ? (

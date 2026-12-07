@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { assetUrl } from '../lib/api'
-import { formatPrice } from '../lib/format'
 import { useAddToCart } from '../lib/useAddToCart'
+import { useMoney } from '../lib/useMoney'
 import type { ProductSummary } from '../types'
 import { CartIcon, PlatformIcon } from './Icons'
 import HeartButton from './HeartButton'
@@ -16,6 +16,7 @@ import RegionLabel from './RegionLabel'
  */
 export default function ProductCard({ product }: { product: ProductSummary }) {
   const { addOffer, addedId } = useAddToCart()
+  const money = useMoney().format
   const offer = product.bestOffer
   const discount = product.discountPercent ?? 0
 
@@ -50,14 +51,14 @@ export default function ProductCard({ product }: { product: ProductSummary }) {
                 {discount > 0 && (
                   <>
                     {' '}
-                    <span className="line-through" aria-label={`list price ${formatPrice(product.listPriceCents)}`}>
-                      {formatPrice(product.listPriceCents)}
+                    <span className="line-through" aria-label={`list price ${money(product.listPriceCents)}`}>
+                      {money(product.listPriceCents)}
                     </span>{' '}
                     <span className="font-bold text-green">-{discount}%</span>
                   </>
                 )}
               </p>
-              <p className="text-2xl font-extrabold">{formatPrice(product.minPriceCents)}</p>
+              <p className="text-2xl font-extrabold">{money(product.minPriceCents)}</p>
             </>
           )}
         </div>
@@ -68,7 +69,7 @@ export default function ProductCard({ product }: { product: ProductSummary }) {
             type="button"
             className="btn-primary z-10 py-2 text-sm max-sm:absolute max-sm:bottom-3 max-sm:right-3 max-sm:px-3 sm:relative sm:mt-3 sm:w-full md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100"
             onClick={() => addOffer(product, { ...offer, priceCents: product.minPriceCents! })}
-            aria-label={`Add ${product.name} to cart for ${formatPrice(product.minPriceCents)}`}
+            aria-label={`Add ${product.name} to cart for ${money(product.minPriceCents)}`}
           >
             <span className="sm:hidden" aria-hidden>{addedId === offer.id ? '✓' : <CartIcon className="h-5 w-5" />}</span>
             <span className="hidden sm:inline">{addedId === offer.id ? 'Added ✓' : 'Add to cart'}</span>

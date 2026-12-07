@@ -8,6 +8,7 @@ import RegionLabel from '../components/RegionLabel'
 import { ErrorState, Loading } from '../components/Status'
 import { api, assetUrl } from '../lib/api'
 import { formatPrice } from '../lib/format'
+import { useMoney } from '../lib/useMoney'
 import { useAddToCart } from '../lib/useAddToCart'
 import type { Offer, ProductDetail, ProductPage as ProductList } from '../types'
 
@@ -15,6 +16,7 @@ const TYPE_NAMES = { game: 'Game', gift_card: 'Gift card', software: 'Software' 
 const ratingWord = (r: number) => (r >= 4.8 ? 'Excellent' : r >= 4.5 ? 'Great' : 'Good')
 
 export default function ProductPage() {
+  const { format: money, converted } = useMoney()
   const { slug = '' } = useParams()
   const navigate = useNavigate()
   const { addOffer, addedId } = useAddToCart()
@@ -84,14 +86,15 @@ export default function ProductPage() {
             <p className="text-xs font-bold uppercase tracking-wider text-accent">Best offer</p>
             {best ? (
               <>
-                <p className="mt-1 text-4xl font-extrabold">{formatPrice(best.priceCents)}</p>
+                <p className="mt-1 text-4xl font-extrabold">{money(best.priceCents)}</p>
                 {(product.discountPercent ?? 0) > 0 && (
                   <p className="text-sm">
-                    <span className="line-through">{formatPrice(product.listPriceCents)}</span>{' '}
+                    <span className="line-through">{money(product.listPriceCents)}</span>{' '}
                     <span className="font-bold text-green">-{product.discountPercent}% off list price</span>
                   </p>
                 )}
                 <p className="mt-1 text-sm text-muted">Final price · VAT included · no hidden fees</p>
+                {converted && <p className="text-sm text-muted">Charged in EUR: <span className="font-semibold text-white">{formatPrice(best.priceCents)}</span></p>}
                 <p className="mt-1 text-sm text-muted">Sold by <span className="font-semibold text-white">{best.seller.name}</span></p>
                 <div className="mt-5 flex gap-2">
                   <button className="btn-primary flex-1 py-3 text-lg" onClick={() => buy(best)}>Buy now</button>
@@ -112,7 +115,7 @@ export default function ProductPage() {
           </div>
           {inStock.length > 1 && (
             <a href="#offers" className="panel block p-4 text-center font-semibold text-accent hover:underline">
-              + {inStock.length - 1} more {inStock.length - 1 === 1 ? 'offer' : 'offers'} from {formatPrice(inStock[1].priceCents)}
+              + {inStock.length - 1} more {inStock.length - 1 === 1 ? 'offer' : 'offers'} from {money(inStock[1].priceCents)}
             </a>
           )}
           <div className="panel space-y-3 p-6 text-sm">
@@ -201,6 +204,7 @@ function Fact({ icon, title, children }: { icon: ReactNode; title: string; child
 }
 
 function OfferRow({ offer, lowest = false, onBuy }: { offer: Offer; lowest?: boolean; onBuy: (o: Offer) => void }) {
+  const money = useMoney().format
   const soldOut = offer.stock === 0
   const initials = offer.seller.name.split(' ').map((w) => w[0]).join('').slice(0, 2)
   return (
@@ -216,11 +220,11 @@ function OfferRow({ offer, lowest = false, onBuy }: { offer: Offer; lowest?: boo
         </p>
       </div>
       <div className="text-right">
-        <p className="text-xl font-extrabold">{formatPrice(offer.priceCents)}</p>
+        <p className="text-xl font-extrabold">{money(offer.priceCents)}</p>
         {lowest && <p className="mt-0.5 inline-block rounded-full border border-white px-2 text-xs font-bold">Lowest price</p>}
         <p className="text-xs text-muted">{soldOut ? 'Sold out' : `${offer.stock} in stock`}</p>
       </div>
-      <button className="btn-outline" disabled={soldOut} onClick={() => onBuy(offer)} aria-label={`Buy from ${offer.seller.name} for ${formatPrice(offer.priceCents)}`}>
+      <button className="btn-outline" disabled={soldOut} onClick={() => onBuy(offer)} aria-label={`Buy from ${offer.seller.name} for ${money(offer.priceCents)}`}>
         {soldOut ? 'Sold out' : 'Buy'}
       </button>
     </div>

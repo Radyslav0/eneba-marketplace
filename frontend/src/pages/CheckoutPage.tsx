@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import FormField from '../components/FormField'
+import ChargeNote from '../components/ChargeNote'
 import PriceSummary from '../components/PriceSummary'
 import VerifyEmailNotice from '../components/VerifyEmailNotice'
 import { ErrorState, Loading } from '../components/Status'
@@ -110,6 +111,7 @@ export default function CheckoutPage() {
               {pay.error && !fieldErrors && (
                 <p role="alert" className="rounded-md bg-danger/15 p-3 text-sm text-danger">{pay.error.message}</p>
               )}
+              <ChargeNote totalCents={o.totalCents} />
               <button className="btn-primary w-full py-3 text-lg" disabled={pay.isPending}>
                 {pay.isPending ? 'Processing…' : `Pay ${formatPrice(o.totalCents)}`}
               </button>

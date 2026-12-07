@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useCategories } from '../lib/useCategories'
-import { ChevronIcon, CloseIcon, GlobeIcon } from './Icons'
+import CurrencySelect from './CurrencySelect'
+import { ChevronIcon, CloseIcon } from './Icons'
 import Logo from './Logo'
 
 /**
@@ -111,9 +112,7 @@ export default function MobileMenu({ open, links, onClose }: { open: boolean; li
           <Link to="/store?sort=discount" className="mt-3 inline-block rounded-sm border border-white/30 bg-hot px-5 py-2.5 font-bold hover:brightness-110">
             Hot deals
           </Link>
-          <p className="mt-6 flex items-center gap-2 border-t border-line pt-5 text-lg">
-            <GlobeIcon className="h-5 w-5" /> English <span aria-hidden className="text-muted">|</span> EUR
-          </p>
+          <CurrencySelect className="mt-6 border-t border-line pt-5 text-lg" iconClassName="h-5 w-5" />
         </nav>
       </div>
     </div>
