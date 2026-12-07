@@ -6,7 +6,8 @@ import { EyeIcon, EyeOffIcon } from './Icons'
  * Password input with a show/hide toggle. Callers keep the right autocomplete value
  * (current-password for sign-in and confirmations, new-password for sign-up) so password managers work.
  *
- * - The toggle is type="button", so it never submits the form.
+ * - The toggle is type="button", so it never submits the form. Its label says what it will do
+ *   ("Show password" / "Hide password"); no aria-pressed, which would be announced on top of the label.
  * - Mouse clicks don't take focus from the input (mousedown default prevented), and the caret/selection is
  *   restored after the type switch, since some browsers move it to the end.
  * - It hides again on every submit of its form (a native listener, so no form needs to remember to).
@@ -51,7 +52,6 @@ export default function PasswordField(props: Omit<ComponentProps<typeof FormFiel
           type="button"
           onClick={toggle}
           onMouseDown={(e) => e.preventDefault()}
-          aria-pressed={visible}
           aria-label={visible ? 'Hide password' : 'Show password'}
           className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-sm text-muted hover:text-white"
         >

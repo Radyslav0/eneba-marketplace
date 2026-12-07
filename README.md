@@ -306,7 +306,8 @@ signing in. The cost is one extra step for genuinely new users. Production apps 
 via the emailed link instead.
 
 **Password fields.** Every password input (sign-in, sign-up, confirm, delete account) has a show/hide toggle:
-`type="button"` (never submits), `aria-pressed` with a "Show password"/"Hide password" label, the caret kept in
+`type="button"` (never submits), a label that says what it will do ("Show password"/"Hide password"; no
+`aria-pressed`, which screen readers would announce on top of the changing label), the caret kept in
 place, and hidden again on submit. Visible passwords have spell-check and autocorrect off, so they aren't sent to a
 spell-check service. `autocomplete` stays `current-password` or `new-password` for password managers. Sign-up has a
 "Confirm password" field checked only in the browser (the API still receives one password), with an exact comparison:
