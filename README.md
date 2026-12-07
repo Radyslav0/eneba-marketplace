@@ -109,7 +109,8 @@ commands above, e.g. from Git Bash, avoid that.)
   (success, idempotency, decline rollback, sold out, expiry, unverified email), the wishlist API over HTTP, and
   exchange rates (ECB parsing, cache, fallback to stored rates).
 - Frontend: `cd frontend && npm test` (Node's built-in test runner, no extra dependency): currency conversion and
-  rounding, and the price-filter bounds (checked exhaustively against the displayed price at several rates).
+  rounding, the price-filter bounds (checked exhaustively against the displayed price at several rates), and the
+  price-filter URL (typed amounts round-trip, other currency, edited links, rate changes).
 
 **Test the production image locally:** `docker compose up --build` runs the same Dockerfile Render uses on
 http://localhost:8080 (migrations and seed run on start). Build the frontend with `VITE_API_URL=http://localhost:8080`.
@@ -243,8 +244,12 @@ currency switch (EUR, USD, GBP, PLN; remembered in localStorage) only changes wh
 - *Price filter:* typed in the display currency ("Price range (USD)"), stored in the URL as EUR cents, so shared
   links mean the same thing in any currency and the backend keeps filtering in EUR. Each bound is the exact inverse
   of the display rounding: "From $X" becomes the lowest EUR price *shown* as at least $X, "To $Y" the highest
-  shown as at most $Y, so a product shown as exactly $16.62 is never cut off by rounding. Switching currency
-  re-displays the same filter converted; the URL doesn't change.
+  shown as at most $Y, so a product shown as exactly $16.62 is never cut off by rounding.
+  The URL also keeps what was typed and in which currency (`priceCur=PLN&minShown=34&maxShown=454`), display
+  only: the inputs and the "Price: …" chip show "34", not the inverted "34.03". Shown values are used only if the
+  currency matches and they still map to the same EUR bound (so an edited link or a new day's rate can't make
+  them lie about the filter); switching currency drops them and shows the EUR bounds converted. Logic in
+  `frontend/src/lib/priceFilter.ts`.
 
 **Wishlist: localStorage for guests, server for accounts.** Guests can save products without signing up (IDs
 only, so prices are always loaded fresh). On sign-in the list is merged into the account with one
@@ -387,9 +392,9 @@ comparison, sign-up/sign-in/account deletion, Eneba-like styling.
   different across OSes.
 - `app:seed --reset` truncates orders too; it is for local development only.
 - **Display currencies are approximate**: ECB rates are published once per working day (so weekend prices use
-  Friday's rate) and are reference rates, not what a card issuer would apply. Some display amounts can't occur
-  at a given rate (one EUR cent is more than one US cent), so a typed bound may be re-shown as the nearest price
-  that can.
+  Friday's rate) and are reference rates, not what a card issuer would apply. After switching currency, the
+  price filter shows its EUR bounds converted (e.g. 34.03 instead of the 34 typed in another currency), since
+  the typed amounts only apply to the currency they were typed in.
 
 ## Compliance checklist
 
