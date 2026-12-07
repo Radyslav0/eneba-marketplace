@@ -23,7 +23,8 @@ function KeyRow({ code, label }: { code: string; label: string }) {
       <code className="flex-1 font-mono text-base tracking-wider" aria-label={revealed ? `${label}: ${code}` : `${label}, hidden`}>
         {revealed ? code : code.replace(/[A-Z0-9]/g, '•')}
       </code>
-      <button className="btn-secondary px-3 py-1 text-sm" onClick={() => setRevealed(!revealed)} aria-pressed={revealed}>
+      {/* The label says what the button will do and which key (an order can have several); it starts with the visible word */}
+      <button type="button" className="btn-secondary px-3 py-1 text-sm" onClick={() => setRevealed(!revealed)} aria-label={`${revealed ? 'Hide' : 'Reveal'} ${label}`}>
         {revealed ? 'Hide' : 'Reveal'}
       </button>
       <button className="btn-secondary px-3 py-1 text-sm" onClick={copy}>
