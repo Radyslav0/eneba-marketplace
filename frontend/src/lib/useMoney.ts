@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useCurrency } from '../store/currency'
 import { api } from './api'
-import { convertCents, formatMoney, maxEurCents, minEurCents, minorDigits, minorToInput, parseAmount, type Rates } from './money'
+import { formatMoney, minorDigits, type Rates } from './money'
+import type { Conversion } from './priceFilter'
 
 /** ECB rates from the backend; they change once a day, so an hour of client cache is plenty. */
 export function useRates() {
@@ -27,17 +28,7 @@ export function useMoney() {
     converted,
     format: (eurCents: number) => formatMoney(eurCents, currency, rates),
     rates,
-    /** Price filter: EUR cents (URL) <-> amount typed in the display currency */
-    toInput: (eurCents: number) => minorToInput(convertCents(eurCents, rate, scale, digits), digits),
-    /** "From": lowest EUR cents shown as >= the typed amount */
-    fromInputMin: (value: string) => {
-      const minor = parseAmount(value, digits, 'floor')
-      return minor === undefined ? undefined : minEurCents(minor, rate, scale, digits)
-    },
-    /** "To": highest EUR cents shown as <= the typed amount */
-    fromInputMax: (value: string) => {
-      const minor = parseAmount(value, digits, 'ceil')
-      return minor === undefined ? undefined : maxEurCents(minor, rate, scale, digits)
-    },
+    /** For the price filter (lib/priceFilter.ts) */
+    conversion: { currency: shown, rate, scale, digits } satisfies Conversion,
   }
 }

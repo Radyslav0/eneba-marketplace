@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import FilterSection, { FacetList, FilterDropdown } from '../components/FilterSection'
 import { CloseIcon, SortIcon } from '../components/Icons'
@@ -7,7 +7,10 @@ import Pagination from '../components/Pagination'
 import ProductCard from '../components/ProductCard'
 import { ErrorState, Loading } from '../components/Status'
 import { api } from '../lib/api'
+import { formatMinor } from '../lib/money'
+import { PRICE_PARAMS, priceParamsFromInput, shownBounds } from '../lib/priceFilter'
 import { useMoney } from '../lib/useMoney'
+import { useCurrency } from '../store/currency'
 import type { FilterOptions, ProductPage } from '../types'
 
 const SORT_LABELS: Record<string, string> = {
@@ -48,7 +51,17 @@ type ListKey = 'platform' | 'region' | 'type'
 /** The URL is the single source of truth for filters: shareable, back-button friendly. */
 export default function StorePage() {
   const [params, setParams] = useSearchParams()
-  const { currency, format: money, toInput, fromInputMin, fromInputMax } = useMoney()
+  const { currency, format: money, conversion } = useMoney()
+  const selectedCurrency = useCurrency((s) => s.currency)
+  const priceCur = params.get('priceCur')
+  // The typed amounts belong to the currency they were typed in. When the visitor switches currency
+  // (or opens a link shared from another one), drop them: the EUR bounds are then shown converted.
+  useEffect(() => {
+    if (!priceCur || priceCur === selectedCurrency) return
+    const next = new URLSearchParams(params)
+    for (const k of ['priceCur', 'minShown', 'maxShown']) next.delete(k)
+    setParams(next, { replace: true })
+  }, [priceCur, selectedCurrency, params, setParams])
   const [filtersOpen, setFiltersOpen] = useState(false) // mobile only: sidebar hidden behind a toggle
   const q = params.get('q') ?? ''
   const list = (key: ListKey) => params.get(key)?.split(',').filter(Boolean) ?? []
@@ -84,15 +97,12 @@ export default function StorePage() {
   const onPriceSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
-    // Typed in the display currency, stored in the URL as EUR cents (the backend filters in EUR)
-    update({
-      minPrice: fromInputMin(String(data.get('min')))?.toString(),
-      maxPrice: fromInputMax(String(data.get('max')))?.toString(),
-    })
+    // Filter in EUR cents (what the backend uses) + the typed amounts for display (lib/priceFilter.ts)
+    update(priceParamsFromInput(String(data.get('min')), String(data.get('max')), conversion))
   }
-  const centsToInput = (v: string | null) => (v ? toInput(Number(v)) : '')
   const minP = params.get('minPrice')
   const maxP = params.get('maxPrice')
+  const shown = shownBounds((k) => params.get(k), conversion)
 
   const facetConfig = [
     { key: 'type' as const, label: 'Type', options: filters.data?.types ?? [] },
@@ -113,10 +123,10 @@ export default function StorePage() {
         </button>
         <aside id="filter-sidebar" aria-label="Filters" className={`h-fit flex-col gap-1 md:flex ${filtersOpen ? 'flex' : 'hidden'}`}>
           <FilterSection title={`Price range (${currency})`}>
-            <form onSubmit={onPriceSubmit} key={`${minP}-${maxP}-${currency}`} className="flex items-center gap-3">
-              <input name="min" aria-label={`Minimum price in ${currency}`} inputMode="decimal" placeholder="From" className="input bg-nav" defaultValue={centsToInput(minP)} onBlur={(e) => e.currentTarget.form?.requestSubmit()} />
+            <form onSubmit={onPriceSubmit} key={`${minP}-${maxP}-${currency}-${shown.min?.text}-${shown.max?.text}`} className="flex items-center gap-3">
+              <input name="min" aria-label={`Minimum price in ${currency}`} inputMode="decimal" placeholder="From" className="input bg-nav" defaultValue={shown.min?.text ?? ''} onBlur={(e) => e.currentTarget.form?.requestSubmit()} />
               <span aria-hidden>–</span>
-              <input name="max" aria-label={`Maximum price in ${currency}`} inputMode="decimal" placeholder="To" className="input bg-nav" defaultValue={centsToInput(maxP)} onBlur={(e) => e.currentTarget.form?.requestSubmit()} />
+              <input name="max" aria-label={`Maximum price in ${currency}`} inputMode="decimal" placeholder="To" className="input bg-nav" defaultValue={shown.max?.text ?? ''} onBlur={(e) => e.currentTarget.form?.requestSubmit()} />
               <button className="sr-only">Apply price</button>
             </form>
           </FilterSection>
@@ -152,8 +162,8 @@ export default function StorePage() {
               </FilterDropdown>
             ))}
             {(minP || maxP) && (
-              <button onClick={() => update({ minPrice: undefined, maxPrice: undefined })} className="flex items-center gap-2 rounded-full bg-card px-4 py-2 font-semibold hover:bg-nav" aria-label="Remove price filter">
-                Price: {money(minP ? Number(minP) : 0)} – {maxP ? money(Number(maxP)) : 'any'} <CloseIcon className="h-5 w-5" />
+              <button onClick={() => update(Object.fromEntries(PRICE_PARAMS.map((k) => [k, undefined])))} className="flex items-center gap-2 rounded-full bg-card px-4 py-2 font-semibold hover:bg-nav" aria-label="Remove price filter">
+                Price: {formatMinor(shown.min?.minor ?? 0, currency)} – {shown.max ? formatMinor(shown.max.minor, currency) : 'any'} <CloseIcon className="h-5 w-5" />
               </button>
             )}
             {hasFilters && (
