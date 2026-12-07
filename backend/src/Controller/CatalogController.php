@@ -20,7 +20,7 @@ final class CatalogController
     }
 
     /**
-     * GET /api/products?q=&platform=steam,xbox&region=&type=&minPrice=&maxPrice=&sort=&page=&perPage=
+     * GET /api/products?q=&ids=&platform=steam,xbox&region=&type=&minPrice=&maxPrice=&sort=&page=&perPage=
      * platform/region/type accept comma-separated lists (checkbox filters). Prices in cents.
      */
     #[Route('/products', methods: ['GET'])]
@@ -39,6 +39,10 @@ final class CatalogController
             if ($values = $this->slugList($query, $key)) {
                 $filters[$key] = $values;
             }
+        }
+        // ?ids=3,7,12: a guest's wishlist (IDs from localStorage), digits only, max one page
+        if ($ids = array_filter(explode(',', $query->getString('ids')), static fn (string $v) => 1 === preg_match('/^\d{1,9}$/', $v))) {
+            $filters['ids'] = array_slice(array_values(array_unique(array_map('intval', $ids))), 0, 48);
         }
         foreach (['minPrice', 'maxPrice'] as $key) {
             if ('' !== $query->getString($key)) {

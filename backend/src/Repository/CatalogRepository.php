@@ -36,7 +36,7 @@ final class CatalogRepository
     /**
      * Catalog listing + search. Prices are integer cents.
      *
-     * @param array{q?: string, platform?: list<string>, region?: list<string>, type?: list<string>, minPrice?: int, maxPrice?: int} $filters
+     * @param array{q?: string, ids?: list<int>, platform?: list<string>, region?: list<string>, type?: list<string>, minPrice?: int, maxPrice?: int} $filters
      *
      * @return array{items: list<array<string, mixed>>, total: int}
      */
@@ -88,6 +88,21 @@ final class CatalogRepository
     }
 
     /**
+     * Product cards for a list of IDs, returned in the order given (wishlist pages).
+     *
+     * @param list<int> $ids
+     */
+    public function summariesByIds(array $ids): array
+    {
+        if (!$ids) {
+            return [];
+        }
+        $byId = array_column($this->search(['ids' => $ids], 'popular', 1, count($ids))['items'], null, 'id');
+
+        return array_values(array_filter(array_map(static fn (int $id) => $byId[$id] ?? null, $ids)));
+    }
+
+    /**
      * Counts for the sidebar checkboxes. Standard faceting: each facet's counts apply all
      * OTHER active filters but not its own, so you can see what ticking another box adds.
      *
@@ -132,6 +147,11 @@ final class CatalogRepository
             $params += ['q' => $q, 'contains' => "%{$escaped}%", 'prefix' => "{$escaped}%"];
             // Substring match OR typo-tolerant whole-name match OR typo-tolerant word match
             $where[] = '(p.name ILIKE :contains OR p.name % :q OR :q <% p.name)';
+        }
+        if (!empty($filters['ids'])) {
+            $where[] = 'p.id IN (:ids)';
+            $params['ids'] = $filters['ids'];
+            $types['ids'] = ArrayParameterType::INTEGER;
         }
         foreach (self::FACETS as $key => $column) {
             if ($key !== $exclude && !empty($filters[$key])) {
