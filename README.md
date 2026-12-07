@@ -109,7 +109,7 @@ commands above, e.g. from Git Bash, avoid that.)
   (success, idempotency, decline rollback, sold out, expiry, unverified email), the wishlist API over HTTP, and
   exchange rates (ECB parsing, cache, fallback to stored rates).
 - Frontend: `cd frontend && npm test` (Node's built-in test runner, no extra dependency): currency conversion and
-  rounding.
+  rounding, and the price-filter bounds (checked exhaustively against the displayed price at several rates).
 
 **Test the production image locally:** `docker compose up --build` runs the same Dockerfile Render uses on
 http://localhost:8080 (migrations and seed run on start). Build the frontend with `VITE_API_URL=http://localhost:8080`.
@@ -240,6 +240,11 @@ currency switch (EUR, USD, GBP, PLN; remembered in localStorage) only changes wh
   `Intl`, so a 0-decimal currency like JPY would also round correctly). Formatting uses `Intl.NumberFormat`.
 - *Honest totals:* checkout, order and order history pages show the real EUR amount, with "You'll be charged
   €X (≈ $Y)" next to the Pay button. The product page adds "Charged in EUR: €X" under a converted price.
+- *Price filter:* typed in the display currency ("Price range (USD)"), stored in the URL as EUR cents, so shared
+  links mean the same thing in any currency and the backend keeps filtering in EUR. Each bound is the exact inverse
+  of the display rounding: "From $X" becomes the lowest EUR price *shown* as at least $X, "To $Y" the highest
+  shown as at most $Y, so a product shown as exactly $16.62 is never cut off by rounding. Switching currency
+  re-displays the same filter converted; the URL doesn't change.
 
 **Wishlist: localStorage for guests, server for accounts.** Guests can save products without signing up (IDs
 only, so prices are always loaded fresh). On sign-in the list is merged into the account with one
@@ -382,7 +387,9 @@ comparison, sign-up/sign-in/account deletion, Eneba-like styling.
   different across OSes.
 - `app:seed --reset` truncates orders too; it is for local development only.
 - **Display currencies are approximate**: ECB rates are published once per working day (so weekend prices use
-  Friday's rate) and are reference rates, not what a card issuer would apply. The store's price filter stays in EUR.
+  Friday's rate) and are reference rates, not what a card issuer would apply. Some display amounts can't occur
+  at a given rate (one EUR cent is more than one US cent), so a typed bound may be re-shown as the nearest price
+  that can.
 
 ## Compliance checklist
 
