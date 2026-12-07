@@ -2465,7 +2465,7 @@
 
 ※ recap: You're building and deploying an Eneba-style marketplace for your internship homework; the cover cache-busting fix is now live on production. Next, open the site in your normal browser and check that all game covers show their photos.
 
-> A friend (Oleksandr) did a peer review of the live site. Security and         
+> A friend did a peer review of the live site. Security and         
   validation fixes first:                                                       
                                                                                 
   1. Password policy: currently only "8+ characters". Follow NIST SP 800-63B    
@@ -3188,4 +3188,4 @@
 
 ✻ Sautéed for 3m 57s · done 12:05 AM
 
-※ recap: You're building the Eneba-style marketplace for your internship, and the mobile header, menu drawer and homepage fixes from Oleksandr's review are now live. Next, try the menu and search icon on your own phone.
+※ recap: You're building the Eneba-style marketplace for your internship, and the mobile header, menu drawer and homepage fixes from a friend's review are now live. Next, try the menu and search icon on your own phone.
