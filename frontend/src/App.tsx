@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
+import WishlistPage from './pages/WishlistPage'
 import Layout from './components/Layout'
 import HomePage from './pages/HomePage'
 import { AboutPage, PrivacyPage, RefundPage, TermsPage } from './pages/LegalPage'
@@ -25,6 +26,7 @@ export default function App() {
           <Route path="/store" element={<StorePage />} />
           <Route path="/product/:slug" element={<ProductPage />} />
           <Route path="/cart" element={<CartPage />} />
+          <Route path="/wishlist" element={<WishlistPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route element={<RequireAuth />}>

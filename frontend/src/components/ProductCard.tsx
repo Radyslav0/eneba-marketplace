@@ -4,6 +4,7 @@ import { formatPrice } from '../lib/format'
 import { useAddToCart } from '../lib/useAddToCart'
 import type { ProductSummary } from '../types'
 import { CartIcon, PlatformIcon } from './Icons'
+import HeartButton from './HeartButton'
 import RegionLabel from './RegionLabel'
 
 /**
@@ -28,8 +29,11 @@ export default function ProductCard({ product }: { product: ProductSummary }) {
         </div>
       </div>
 
+      {/* z-10: above the stretched link. Over the cover on grid cards, top-right corner on mobile rows */}
+      <HeartButton product={product} className="absolute right-2 top-2 z-10 p-1.5 sm:bg-card/70" iconClassName="h-5 w-5" />
+
       <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4 sm:pb-3">
-        <h3 className="line-clamp-2 text-[15px] font-bold leading-snug">
+        <h3 className="line-clamp-2 text-[15px] font-bold leading-snug max-sm:pr-8">
           <Link to={`/product/${product.slug}`} className="after:absolute after:inset-0 focus:outline-none">
             {product.name}
           </Link>

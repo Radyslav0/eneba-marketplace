@@ -3,7 +3,8 @@ import { Link, NavLink, useLocation } from 'react-router'
 import { useAuth } from '../store/auth'
 import { cartCount, useCart } from '../store/cart'
 import CategoriesMenu from './CategoriesMenu'
-import { CartIcon, CloseIcon, MenuIcon, SearchIcon, UserIcon } from './Icons'
+import { useWishlist } from '../lib/useWishlist'
+import { CartIcon, CloseIcon, HeartIcon, MenuIcon, SearchIcon, UserIcon } from './Icons'
 import Logo from './Logo'
 import MobileMenu from './MobileMenu'
 import SearchBox from './SearchBox'
@@ -28,6 +29,7 @@ const CATEGORY_LINKS = [
 export default function Header() {
   const count = useCart((s) => cartCount(s.items))
   const signedIn = useAuth((s) => !!s.token)
+  const wishCount = useWishlist().count
   const location = useLocation()
   const [menuAt, setMenuAt] = useState<string | null>(null)
   const [searchAt, setSearchAt] = useState<string | null>(null)
@@ -51,19 +53,31 @@ export default function Header() {
     </Link>
   )
 
+  const wishlistLink = (
+    <Link to="/wishlist" className="relative p-1 hover:text-accent" aria-label={`Wishlist, ${wishCount} ${wishCount === 1 ? "item" : "items"}`}>
+      <HeartIcon className="h-7 w-7" />
+      {wishCount > 0 && (
+        <span aria-hidden className="absolute -right-1.5 -top-1 min-w-5 rounded-full bg-pink px-1 text-center text-xs font-bold text-card">
+          {wishCount}
+        </span>
+      )}
+    </Link>
+  )
+
   return (
     <header className="sticky top-0 z-40">
       <div className="bg-bg">
         {/* Mobile bar */}
         <div className="flex items-center gap-3 px-4 py-3 md:hidden">
-          <button ref={menuButtonRef} type="button" onClick={() => setMenuAt(location.key)} aria-label="Open menu" aria-haspopup="dialog" className="-ml-1 p-1 hover:text-accent">
+          <button ref={menuButtonRef} type="button" onClick={() => setMenuAt(location.key)} aria-label="Open menu" aria-haspopup="dialog" aria-expanded={menuOpen} className="-ml-1 p-1 hover:text-accent">
             <MenuIcon className="h-7 w-7" />
           </button>
           <Logo className="text-2xl" />
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-2">
             <button type="button" onClick={() => setSearchAt(searchOpen ? null : location.key)} aria-label={searchOpen ? 'Close search' : 'Search'} aria-expanded={searchOpen} className="p-1 hover:text-accent">
               {searchOpen ? <CloseIcon className="h-7 w-7" /> : <SearchIcon className="h-7 w-7" />}
             </button>
+            {wishlistLink}
             {cartLink}
             <Link to={signedIn ? '/account' : '/login'} aria-label={signedIn ? 'My account' : 'Sign in'} className="p-1 hover:text-accent">
               <UserIcon className="h-7 w-7" />
@@ -83,6 +97,7 @@ export default function Header() {
             <SearchBox />
           </div>
           <nav aria-label="Account" className="flex items-center gap-5 font-semibold">
+            {wishlistLink}
             {cartLink}
             <span className="flex items-center gap-2">
               <UserIcon className="h-6 w-6" />
@@ -114,7 +129,7 @@ export default function Header() {
           </Link>
         </div>
       </nav>
-      {menuOpen && <MobileMenu links={CATEGORY_LINKS} onClose={closeMenu} />}
+      <MobileMenu open={menuOpen} links={CATEGORY_LINKS} onClose={closeMenu} />
     </header>
   )
 }

@@ -26,3 +26,5 @@ export function PlatformIcon({ platform, className = 'h-3.5 w-3.5' }: { platform
 }
 export const GiftIcon = ({ className }: P) => (<svg {...base(className)}><rect x="3" y="8" width="18" height="13" rx="1" /><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9 8 12 8zm0 0c2-4 6-4 6-1.5S15 8 12 8z" /></svg>)
 export const DiscIcon = ({ className }: P) => (<svg {...base(className)}><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.5" /></svg>)
+export const HeartIcon = ({ className, filled = false }: P & { filled?: boolean }) => (<svg {...base(className)} fill={filled ? 'currentColor' : 'none'}><path d="M12 20s-7.5-4.6-9.2-9.1C1.6 7.6 3.8 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.2 0 5.4 3.1 4.2 6.4C19.5 15.4 12 20 12 20z" /></svg>)
+export const BellIcon = ({ className }: P) => (<svg {...base(className)}><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4" /></svg>)

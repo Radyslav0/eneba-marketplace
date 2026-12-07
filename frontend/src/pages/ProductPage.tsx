@@ -3,6 +3,7 @@ import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { CartIcon, CheckBadgeIcon, GlobeIcon, KeyIcon, PlatformIcon, RefundIcon, ShieldIcon, StarIcon } from '../components/Icons'
 import ProductCard from '../components/ProductCard'
+import HeartButton from '../components/HeartButton'
 import RegionLabel from '../components/RegionLabel'
 import { ErrorState, Loading } from '../components/Status'
 import { api, assetUrl } from '../lib/api'
@@ -97,6 +98,7 @@ export default function ProductPage() {
                   <button className="btn-outline px-3" onClick={() => add(best)} aria-label={`Add ${product.name} to cart`}>
                     {addedId === best.id ? '✓' : <CartIcon className="h-6 w-6" />}
                   </button>
+                  <HeartButton product={product} className="btn-outline px-3" />
                 </div>
                 {addedId === best.id && (
                   <p role="status" className="mt-2 text-sm font-semibold text-accent">

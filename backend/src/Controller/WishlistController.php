@@ -78,7 +78,9 @@ final class WishlistController
             // Only real products, minus what's already saved, within the remaining room
             $existing = $this->conn->fetchFirstColumn('SELECT id FROM product WHERE id IN (?)', [$ids], [ArrayParameterType::INTEGER]);
             $new = array_values(array_diff(array_intersect($ids, $existing), $this->productIds($user)));
-            $this->insert($user, array_slice($new, 0, max(0, self::MAX_ITEMS - $this->count($user))));
+            $new = array_slice($new, 0, max(0, self::MAX_ITEMS - $this->count($user)));
+            // Guest IDs are newest first; insert oldest first so the list order is preserved
+            $this->insert($user, array_reverse($new));
         }
 
         return new JsonResponse(['items' => $this->items($user)]);
