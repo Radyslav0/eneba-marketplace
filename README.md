@@ -109,8 +109,9 @@ commands above, e.g. from Git Bash, avoid that.)
   (success, idempotency, decline rollback, sold out, expiry, unverified email), the wishlist API over HTTP, and
   exchange rates (ECB parsing, cache, fallback to stored rates).
 - Frontend: `cd frontend && npm test` (Node's built-in test runner, no extra dependency): currency conversion and
-  rounding, the price-filter bounds (checked exhaustively against the displayed price at several rates), and the
-  price-filter URL (typed amounts round-trip, other currency, edited links, rate changes).
+  rounding, the price-filter bounds (checked exhaustively against the displayed price at several rates), the
+  price-filter URL (typed amounts round-trip, other currency, edited links, rate changes), and the sign-up
+  confirm-password check.
 
 **Test the production image locally:** `docker compose up --build` runs the same Dockerfile Render uses on
 http://localhost:8080 (migrations and seed run on start). Build the frontend with `VITE_API_URL=http://localhost:8080`.
@@ -295,6 +296,22 @@ nor its timing reveals whether an account exists. A new user gets the verificati
 "you already have an account" email in their Demo inbox. Input errors (format, password policy, terms) are still
 shown, since they don't depend on the account existing. The user then signs in and opens the inbox.
 
+*Why there's no automatic sign-in after sign-up.* Signing a new user straight in would be smoother, but it can only
+happen for an address that had no account. For an existing address the server can't sign the visitor in (they don't
+know that account's password, or know it and could just sign in). So "signed in" vs "not signed in" would reveal
+whether the email was registered, which is exactly what the neutral 202 hides. Instead, both cases see the same
+**"Check your inbox"** step: it repeats only the address that was typed, offers **Sign in** (email prefilled, cursor
+in the password field) and "Use a different email", and notes that in this demo the email is in the Demo inbox after
+signing in. The cost is one extra step for genuinely new users. Production apps often accept that cost, or sign in
+via the emailed link instead.
+
+**Password fields.** Every password input (sign-in, sign-up, confirm, delete account) has a show/hide toggle:
+`type="button"` (never submits), `aria-pressed` with a "Show password"/"Hide password" label, the caret kept in
+place, and hidden again on submit. Visible passwords have spell-check and autocorrect off, so they aren't sent to a
+spell-check service. `autocomplete` stays `current-password` or `new-password` for password managers. Sign-up has a
+"Confirm password" field checked only in the browser (the API still receives one password), with an exact comparison:
+spaces, case and accented-character encodings all count.
+
 **Orders.** Unpaid (pending) orders expire after **30 minutes** (lazy expiry on order reads/writes, since the free
 tier has no scheduler); paying an expired order returns 409. A user can have at most **5** pending orders (429).
 The checkout page shows the payment deadline.
@@ -335,7 +352,7 @@ All JSON, under `/api`. Prices in integer cents.
 | GET | `/search/suggest?q=` | | Autocomplete (6 results) |
 | GET | `/home/layout`, `/home/banner`, `/home/bestsellers`, `/home/deals` | | Homepage blocks |
 | GET | `/images/products/{slug}.svg`, `/images/banners/{name}.svg` | | Generated placeholder art |
-| POST | `/auth/register` `{email, password, acceptTerms}` | | Sign up; neutral 202, then sign in (rate limited) |
+| POST | `/auth/register` `{email, password, acceptTerms}` | | Sign up; neutral 202, no auto sign-in (rate limited) |
 | POST | `/auth/login` `{email, password}` | | Sign in, returns JWT (throttled) |
 | POST | `/auth/verify-email` `{token}` | | Consume a verification token |
 | POST | `/me/verification-email` | JWT | Send a new verification link |
