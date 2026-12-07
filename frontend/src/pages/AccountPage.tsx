@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import FormField from '../components/FormField'
+import PasswordField from '../components/PasswordField'
 import { ErrorState, Loading } from '../components/Status'
 import { ApiError, api } from '../lib/api'
 import { useAuth } from '../store/auth'
@@ -57,10 +57,9 @@ export default function AccountPage() {
           This permanently deletes your account, order history and purchased keys. Copy any keys you still need first.
         </p>
         <form onSubmit={onDelete} className="space-y-3">
-          <FormField
+          <PasswordField
             label="Confirm with your password"
             name="password"
-            type="password"
             autoComplete="current-password"
             required
             error={del.error instanceof ApiError && del.error.status === 403 ? 'Incorrect password.' : undefined}

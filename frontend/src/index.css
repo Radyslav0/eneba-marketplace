@@ -34,6 +34,10 @@ body {
   outline: 3px solid var(--color-accent);
   outline-offset: 2px;
 }
+/* Elements that only receive focus from code (skip-link target, a new step's heading) need no ring */
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
 
 @layer components {
   .btn-primary {
